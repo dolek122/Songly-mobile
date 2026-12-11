@@ -53,11 +53,14 @@ class NowPlayingViewModel(private val client: SonglyApiClient) : ViewModel() {
 	private fun fetch() {
 		viewModelScope.launch {
 			try {
+				val read = readStatus()
+				val settings = client.nowPlayingSettings()
 				uiState = uiState.copy(
 					isLoading = false,
 					isRefreshing = false,
-					status = client.nowPlaying(),
-					shareWithFriends = client.nowPlayingSettings().shareWithFriends,
+					status = read.status,
+					shareWithFriends = settings.shareWithFriends,
+					statusMessage = read.notice ?: uiState.statusMessage,
 				)
 				loaded = true
 			} catch (e: Exception) {
@@ -204,17 +207,26 @@ class NowPlayingViewModel(private val client: SonglyApiClient) : ViewModel() {
 		viewModelScope.launch {
 			try {
 				action()
-				val fresh = client.nowPlaying()
+				val read = readStatus()
 				uiState = uiState.copy(
 					isBusy = false,
-					status = fresh,
-					statusMessage = successMessage,
+					status = read.status,
+					statusMessage = read.notice ?: successMessage,
 					editingManual = uiState.editingManual && !closeEditor,
 				)
 			} catch (e: Exception) {
 				uiState = uiState.copy(isBusy = false, statusMessage = errorText(e, actionLabel))
 			}
 		}
+	}
+
+	private class StatusRead(val status: NowPlayingStatus?, val notice: String?)
+
+	private suspend fun readStatus(): StatusRead = try {
+		StatusRead(client.nowPlaying(), null)
+	} catch (e: SonglyApiException) {
+		if (e.error?.code != "PROVIDER_REAUTHORIZATION_REQUIRED") throw e
+		StatusRead(null, e.error?.message ?: "Utracono dostęp do Spotify. Połącz konto ponownie.")
 	}
 
 	private fun errorText(e: Exception, action: String): String = when (e) {
