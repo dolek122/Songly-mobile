@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +57,8 @@ class LogoutTest {
 		compose.onNodeWithText("Hasło").performTextInput("Songly123!")
 		compose.onAllNodesWithText("Zaloguj się")[1].performClick()
 		waitForText("Pierwszy post")
+		val feedCache = (compose.activity.application as SonglyApplication).feedCache
+		compose.waitUntil(5_000) { runBlocking { feedCache.load() } != null }
 
 		compose.onNodeWithText("Profil").performClick()
 		compose.onNodeWithText("Wyloguj się").performScrollTo().performClick()
@@ -67,5 +70,6 @@ class LogoutTest {
 		compose.onNodeWithText("Pierwszy post").assertDoesNotExist()
 		assertEquals(feedCalls, backend.callCount("/api/v1/feed"))
 		compose.onNodeWithText("ola@songly.pl").assertDoesNotExist()
+		compose.waitUntil(5_000) { runBlocking { feedCache.load() } == null }
 	}
 }

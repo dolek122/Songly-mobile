@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.songly.shared.cache.FeedSnapshot
 import com.songly.shared.model.FriendNowPlaying
 import com.songly.shared.model.Post
 import com.songly.shared.model.SonglyApiException
@@ -31,12 +32,17 @@ data class FeedUiState(
 	val isDeleting: Boolean = false,
 	val sessionExpired: Boolean = false,
 	val accountSuspended: Boolean = false,
+	val savedFeedAt: String? = null,
+	val offline: Boolean = false,
 ) {
 	val isEmpty: Boolean
 		get() = !isLoading && errorMessage == null && posts.isEmpty()
 }
 
-class FeedViewModel(private val client: SonglyApiClient) : ViewModel() {
+class FeedViewModel(
+	private val client: SonglyApiClient,
+	private val cache: FeedCache = NoFeedCache,
+) : ViewModel() {
 
 	var uiState by mutableStateOf(FeedUiState(isLoading = true))
 		private set
@@ -44,12 +50,35 @@ class FeedViewModel(private val client: SonglyApiClient) : ViewModel() {
 	private var nextPage = 0
 	private var loading = false
 	private var loaded = false
+	private var restored = false
 
 	fun onScreenShown() {
-		if (loaded) {
-			if (!loading) loadPage(reset = true, quiet = true)
-		} else {
-			refresh()
+		when {
+			loaded -> if (!loading) loadPage(reset = true, quiet = true)
+			restored -> refresh()
+			else -> restoreSavedFeed()
+		}
+	}
+
+	private fun restoreSavedFeed() {
+		restored = true
+		loading = true
+		viewModelScope.launch {
+			val snapshot = runCatching { cache.load() }.getOrNull()
+			loading = false
+			if (snapshot == null || snapshot.posts.isEmpty() || uiState.posts.isNotEmpty()) {
+				refresh()
+				return@launch
+			}
+			uiState = uiState.copy(
+				isLoading = false,
+				isRefreshing = true,
+				posts = snapshot.posts,
+				currentUserId = uiState.currentUserId ?: snapshot.userId,
+				savedFeedAt = snapshot.savedAt,
+				endReached = true,
+			)
+			loadPage(reset = true, quiet = true)
 		}
 	}
 
@@ -169,7 +198,7 @@ class FeedViewModel(private val client: SonglyApiClient) : ViewModel() {
 		viewModelScope.launch {
 			try {
 				val page = client.feed(page = if (reset) 0 else nextPage, size = PAGE_SIZE)
-				val keepTail = reset && uiState.posts.size > page.content.size
+				val keepTail = reset && uiState.savedFeedAt == null && uiState.posts.size > page.content.size
 				val merged = when {
 					!reset -> uiState.posts.plusDistinct(page.content) { it.id }
 					keepTail -> page.content.plusDistinct(uiState.posts) { it.id }
@@ -201,8 +230,11 @@ class FeedViewModel(private val client: SonglyApiClient) : ViewModel() {
 					appendErrorMessage = if (keepTail) uiState.appendErrorMessage else null,
 					accountSuspended = false,
 					scrollToTopPending = uiState.scrollToTopPending || scrollToTop,
+					savedFeedAt = null,
+					offline = false,
 				)
 				loaded = true
+				if (reset) saveSnapshot(userId, merged)
 			} catch (e: SonglyApiException) {
 				if (e.status == 401) {
 					uiState = uiState.copy(isLoading = false, isLoadingMore = false, sessionExpired = true)
@@ -221,12 +253,19 @@ class FeedViewModel(private val client: SonglyApiClient) : ViewModel() {
 		}
 	}
 
+	private fun saveSnapshot(userId: String?, posts: List<Post>) {
+		viewModelScope.launch {
+			runCatching { cache.save(FeedSnapshot.of(userId, posts)) }
+		}
+	}
+
 	private fun failure(reset: Boolean, message: String, quiet: Boolean): FeedUiState = when {
 		reset && uiState.posts.isEmpty() -> uiState.copy(isLoading = false, isLoadingMore = false, errorMessage = message)
 		reset -> uiState.copy(
 			isLoading = false,
 			isLoadingMore = false,
 			snackbarMessage = if (quiet) uiState.snackbarMessage else message,
+			offline = uiState.savedFeedAt != null,
 		)
 		else -> uiState.copy(isLoading = false, isLoadingMore = false, appendErrorMessage = message)
 	}
