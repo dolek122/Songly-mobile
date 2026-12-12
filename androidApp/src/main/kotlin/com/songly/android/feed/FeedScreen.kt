@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,8 +66,10 @@ import com.songly.android.ui.PostCard
 import com.songly.android.ui.SonglyFab
 import com.songly.android.ui.SonglyMark
 import com.songly.android.ui.TabTopBar
+import com.songly.android.ui.announcedWhenChanged
 import com.songly.shared.model.FriendNowPlaying
 import com.songly.shared.model.Post
+import com.songly.shared.util.RelativeTime
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,6 +194,12 @@ fun FeedScreen(
 						verticalArrangement = Arrangement.spacedBy(12.dp),
 						modifier = Modifier.fillMaxSize(),
 					) {
+						val savedFeedAt = state.savedFeedAt
+						if (state.offline && savedFeedAt != null) {
+							item(key = "offline") {
+								OfflineBanner(savedAt = savedFeedAt, onRetry = viewModel::pullToRefresh)
+							}
+						}
 						if (state.friendsNowPlaying.isNotEmpty()) {
 							item(key = "now-playing") {
 								FriendsListeningStrip(
@@ -332,6 +342,29 @@ private fun NotificationsButton(unread: Long, onClick: () -> Unit) {
 }
 
 private fun badgeLabel(count: Long): String = if (count > 99) "99+" else count.toString()
+
+@Composable
+private fun OfflineBanner(savedAt: String, onRetry: () -> Unit) {
+	Card(
+		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+		modifier = Modifier.fillMaxWidth(),
+	) {
+		Row(
+			modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+			Text(
+				text = "Brak połączenia. Posty z ostatniej wizyty (${RelativeTime.format(savedAt)}).",
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.weight(1f).announcedWhenChanged(),
+			)
+			TextButton(onClick = onRetry) { Text("Odśwież") }
+		}
+	}
+}
 
 @Composable
 private fun FeedFooter(isLoading: Boolean, errorMessage: String?, onRetry: () -> Unit) {

@@ -57,6 +57,7 @@ import com.songly.android.communities.CommunitiesScreen
 import com.songly.android.communities.CommunitiesViewModel
 import com.songly.android.communities.CommunityDetailScreen
 import com.songly.android.communities.CommunityDetailViewModel
+import com.songly.android.feed.FeedCache
 import com.songly.android.feed.FeedScreen
 import com.songly.android.feed.FeedViewModel
 import com.songly.android.friends.FriendsScreen
@@ -124,6 +125,7 @@ class MainActivity : ComponentActivity() {
 					AppRoot(
 						app.apiClient,
 						onboardingStore = app.onboardingStore,
+						feedCache = app.feedCache,
 						authLink = pendingAuthLink,
 						onAuthLinkHandled = { pendingAuthLink = null },
 						spotifyResult = pendingSpotifyResult,
@@ -160,6 +162,7 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot(
 	client: SonglyApiClient,
 	onboardingStore: OnboardingStore,
+	feedCache: FeedCache,
 	authLink: AuthLink?,
 	onAuthLinkHandled: () -> Unit,
 	spotifyResult: SpotifyConnectResult?,
@@ -173,18 +176,21 @@ private fun AppRoot(
 
 	LaunchedEffect(Unit) {
 		loggedIn = client.isLoggedIn()
+		if (loggedIn == false) feedCache.clear()
 	}
 
 	var generation by rememberSaveable { mutableStateOf(0) }
 	val changeLoggedIn: (Boolean) -> Unit = { value ->
 		if (value != loggedIn) generation++
 		loggedIn = value
+		if (!value) scope.launch { feedCache.clear() }
 	}
 
 	SessionViewModels(generation) {
 		AuthOrApp(
 			client = client,
 			onboardingStore = onboardingStore,
+			feedCache = feedCache,
 			loggedIn = loggedIn,
 			authNotice = authNotice,
 			onAuthNotice = { authNotice = it },
@@ -210,6 +216,7 @@ private fun AppRoot(
 private fun AuthOrApp(
 	client: SonglyApiClient,
 	onboardingStore: OnboardingStore,
+	feedCache: FeedCache,
 	loggedIn: Boolean?,
 	authNotice: String?,
 	onAuthNotice: (String?) -> Unit,
@@ -237,6 +244,7 @@ private fun AuthOrApp(
 			LoggedInNav(
 				client = client,
 				onboardingStore = onboardingStore,
+				feedCache = feedCache,
 				onLoggedOut = { notice -> onAuthNotice(notice); onLoggedInChange(false) },
 				spotifyResult = spotifyResult,
 				onSpotifyResultHandled = onSpotifyResultHandled,
@@ -394,6 +402,7 @@ private fun profileViewModel(client: SonglyApiClient): ProfileViewModel = viewMo
 private fun LoggedInNav(
 	client: SonglyApiClient,
 	onboardingStore: OnboardingStore,
+	feedCache: FeedCache,
 	onLoggedOut: (notice: String?) -> Unit,
 	spotifyResult: SpotifyConnectResult?,
 	onSpotifyResultHandled: () -> Unit,
@@ -402,7 +411,7 @@ private fun LoggedInNav(
 ) {
 	val feedViewModel: FeedViewModel = viewModel(
 		factory = viewModelFactory {
-			initializer { FeedViewModel(client) }
+			initializer { FeedViewModel(client, feedCache) }
 		},
 	)
 	val scope = rememberCoroutineScope()

@@ -129,4 +129,22 @@ class NowPlayingViewModelTest {
 		awaitIdle(viewModel)
 		assertEquals("Spotify nie odpowiada. Spróbuj ponownie później.", viewModel.uiState.statusMessage)
 	}
+
+	@Test
+	fun revokedSpotifyAccessClearsStatusAndAsksToReconnect() {
+		val backend = backend().apply {
+			on("/api/v1/now-playing/me", HttpStatusCode.Conflict) {
+				"""{"code":"PROVIDER_REAUTHORIZATION_REQUIRED","message":"Utracono dostęp do serwisu muzycznego — podłącz go ponownie","timestamp":"2026-01-01T00:00:00Z","path":"/api/v1/now-playing/me"}"""
+			}
+		}
+		val viewModel = NowPlayingViewModel(backend.client())
+
+		viewModel.load()
+		awaitIdle(viewModel)
+
+		assertNull(viewModel.uiState.errorMessage)
+		assertNull(viewModel.uiState.status)
+		assertFalse(viewModel.uiState.spotifyConnected)
+		assertEquals("Utracono dostęp do serwisu muzycznego — podłącz go ponownie", viewModel.uiState.statusMessage)
+	}
 }
