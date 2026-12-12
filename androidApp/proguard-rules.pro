@@ -1,1 +1,1 @@
-
+-keep class com.songly.android.widget.RefreshNowPlayingWidget { <init>(); }

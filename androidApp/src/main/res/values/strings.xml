@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Songly</string>
+    <string name="widget_now_playing_name">Songly: teraz słuchają</string>
+    <string name="widget_now_playing_description">Czego słuchają teraz Twoi znajomi</string>
 </resources>

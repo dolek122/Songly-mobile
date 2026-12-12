@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -93,6 +94,7 @@ import com.songly.android.ui.MainTab
 import com.songly.android.ui.SonglyNavigationBar
 import com.songly.android.ui.songlyBackdrop
 import com.songly.android.ui.theme.SonglyTheme
+import com.songly.android.widget.NowPlayingWidget
 import com.songly.shared.network.SonglyApiClient
 import com.songly.shared.util.AuthLink
 import com.songly.shared.util.SpotifyConnectResult
@@ -177,6 +179,11 @@ private fun AppRoot(
 	LaunchedEffect(Unit) {
 		loggedIn = client.isLoggedIn()
 		if (loggedIn == false) feedCache.clear()
+	}
+
+	val context = LocalContext.current
+	LaunchedEffect(loggedIn) {
+		if (loggedIn != null) NowPlayingWidget.refreshAll(context)
 	}
 
 	var generation by rememberSaveable { mutableStateOf(0) }
