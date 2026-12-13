@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.songly.android.moderation.ReportPostDialog
+import com.songly.android.moderation.ReportPostViewModel
 import com.songly.android.ui.Avatar
 import com.songly.android.ui.BackButton
 import com.songly.android.ui.ScreenTopBar
@@ -56,10 +58,12 @@ fun CommentsScreen(
 	onCommentAdded: () -> Unit,
 	onCommentDeleted: () -> Unit,
 	onOpenUserProfile: (String) -> Unit,
+	createReportViewModel: ((commentId: String) -> ReportPostViewModel)? = null,
 ) {
 	val state = viewModel.uiState
 	val listState = rememberLazyListState()
 	var pendingRemoval by remember { mutableStateOf<Comment?>(null) }
+	var reporting by remember { mutableStateOf<Comment?>(null) }
 
 	LaunchedEffect(Unit) {
 		viewModel.load()
@@ -83,6 +87,20 @@ fun CommentsScreen(
 				pendingRemoval = null
 			},
 			onDismiss = { pendingRemoval = null },
+		)
+	}
+
+	val reportedComment = reporting
+	if (reportedComment != null && createReportViewModel != null) {
+		val reportViewModel = remember(reportedComment.id) { createReportViewModel(reportedComment.id) }
+		ReportPostDialog(
+			viewModel = reportViewModel,
+			onReported = {
+				viewModel.markReported(reportedComment)
+				reporting = null
+			},
+			onDismiss = { reporting = null },
+			inCommunity = state.inCommunity == true,
 		)
 	}
 
@@ -127,6 +145,15 @@ fun CommentsScreen(
 					verticalArrangement = Arrangement.spacedBy(12.dp),
 					modifier = Modifier.fillMaxSize(),
 				) {
+					if (state.notice != null) {
+						item(key = "notice") {
+							Text(
+								text = state.notice,
+								color = MaterialTheme.colorScheme.primary,
+								style = MaterialTheme.typography.bodySmall,
+							)
+						}
+					}
 					if (state.actionError != null) {
 						item(key = "action-error") {
 							Text(
@@ -148,6 +175,11 @@ fun CommentsScreen(
 								}
 							},
 							onOpenProfile = { onOpenUserProfile(comment.authorId) },
+							onReport = if (createReportViewModel != null && state.canReport(comment)) {
+								{ reporting = comment }
+							} else {
+								null
+							},
 						)
 					}
 					if (state.isLoadingMore || state.appendErrorMessage != null) {
@@ -186,7 +218,13 @@ private fun RemoveCommentDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun CommentRow(comment: Comment, canDelete: Boolean, onDelete: () -> Unit, onOpenProfile: () -> Unit) {
+private fun CommentRow(
+	comment: Comment,
+	canDelete: Boolean,
+	onDelete: () -> Unit,
+	onOpenProfile: () -> Unit,
+	onReport: (() -> Unit)? = null,
+) {
 	Row(
 		modifier = Modifier.fillMaxWidth(),
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -211,6 +249,15 @@ private fun CommentRow(comment: Comment, canDelete: Boolean, onDelete: () -> Uni
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 					modifier = Modifier.weight(1f).padding(start = 8.dp),
 				)
+				if (onReport != null) {
+					Text(
+						text = "Zgłoś",
+						style = MaterialTheme.typography.labelMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier.padding(end = 12.dp)
+							.accessibleAction(description = "Zgłoś komentarz", onClick = onReport),
+					)
+				}
 				if (canDelete) {
 					Text(
 						text = "Usuń",

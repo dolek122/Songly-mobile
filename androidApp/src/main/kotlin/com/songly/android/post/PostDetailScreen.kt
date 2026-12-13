@@ -116,7 +116,7 @@ fun PostDetailScreen(
 						},
 					)
 					if (reported) {
-						Text(reportThanks(post.communityId), color = MaterialTheme.colorScheme.primary)
+						Text(reportThanks(post.communityId != null), color = MaterialTheme.colorScheme.primary)
 					}
 					if (state.actionError != null) {
 						Text(state.actionError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

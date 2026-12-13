@@ -76,7 +76,7 @@ fun UserProfileScreen(
 			viewModel = reportViewModel,
 			onReported = {
 				reportingPostId = null
-				reportStatus = reportThanks(null)
+				reportStatus = reportThanks(false)
 			},
 			onDismiss = { reportingPostId = null },
 			inCommunity = false,

@@ -79,7 +79,7 @@ fun LazyListScope.moderationItems(
 				busy = state.busyId == report.id,
 				onOpenPost = { onOpenPost(report.post.id) },
 				onOpenReporter = { onOpenUserProfile(report.reporterId) },
-				onRemovePost = { viewModel.removePost(report) },
+				onRemove = { viewModel.removeReportedContent(report) },
 				onDismiss = { viewModel.dismiss(report) },
 			)
 		}
@@ -137,9 +137,10 @@ internal fun ReportCard(
 	busy: Boolean,
 	onOpenPost: () -> Unit,
 	onOpenReporter: () -> Unit,
-	onRemovePost: () -> Unit,
+	onRemove: () -> Unit,
 	onDismiss: () -> Unit,
 ) {
+	val comment = report.comment
 	Card(modifier = Modifier.fillMaxWidth()) {
 		Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 			Text(
@@ -157,19 +158,30 @@ internal fun ReportCard(
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				modifier = Modifier.clickable(onClick = onOpenReporter),
 			)
+			if (comment != null) {
+				Card(modifier = Modifier.fillMaxWidth()) {
+					Column(modifier = Modifier.padding(12.dp)) {
+						Text("Komentarz: ${comment.authorDisplayName}", style = MaterialTheme.typography.labelLarge)
+						Text(comment.content, maxLines = 6, overflow = TextOverflow.Ellipsis)
+					}
+				}
+			}
 			Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenPost)) {
 				Column(modifier = Modifier.padding(12.dp)) {
-					Text(report.post.authorDisplayName, style = MaterialTheme.typography.labelLarge)
-					Text(report.post.content, maxLines = 4, overflow = TextOverflow.Ellipsis)
+					Text(
+						text = if (comment != null) "Pod postem: ${report.post.authorDisplayName}" else report.post.authorDisplayName,
+						style = MaterialTheme.typography.labelLarge,
+					)
+					Text(report.post.content, maxLines = if (comment != null) 2 else 4, overflow = TextOverflow.Ellipsis)
 				}
 			}
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
 				TextButton(onClick = onDismiss, enabled = !busy) { Text("Odrzuć zgłoszenie") }
 				OutlinedButton(
-					onClick = onRemovePost,
+					onClick = onRemove,
 					enabled = !busy,
 					colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-				) { Text("Usuń post") }
+				) { Text(if (comment != null) "Usuń komentarz" else "Usuń post") }
 			}
 		}
 	}
@@ -274,5 +286,8 @@ fun logActionLabel(action: String): String = when (action) {
 	"PLATFORM_ADMIN_GRANTED" -> "Nadanie roli administratora"
 	"PLATFORM_ADMIN_REVOKED" -> "Odebranie roli administratora"
 	"POST_REMOVED" -> "Usunięcie posta przez administrację"
+	"COMMENT_REMOVED" -> "Usunięcie komentarza przez administrację"
+	"COMMENT_REPORT_DISMISSED" -> "Odrzucone zgłoszenie komentarza"
+	"COMMENT_REPORT_UPHELD" -> "Trafne zgłoszenie komentarza"
 	else -> action
 }

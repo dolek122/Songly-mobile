@@ -58,12 +58,36 @@ class AdminTest {
 
 		viewModel.refresh()
 		awaitUntil { viewModel.uiState.reports.items.size == 3 }
-		viewModel.removeReportedPost(viewModel.uiState.reports.items.first())
+		viewModel.removeReportedContent(viewModel.uiState.reports.items.first())
 		awaitUntil { viewModel.uiState.busyId == null && viewModel.uiState.statusMessage != null }
 
 		assertEquals("Usunięto post", viewModel.uiState.statusMessage)
 		assertEquals(listOf("r3"), viewModel.uiState.reports.items.map { it.id })
 		assertEquals(1, backend.callCount(HttpMethod.Delete, "/api/v1/admin/posts/p1"))
+	}
+
+	@Test
+	fun removingReportedComment_usesAdminCommentEndpointAndKeepsPostReports() {
+		val comment = """{"id":"k1","postId":"p1","authorId":"a2","authorDisplayName":"Hejter","content":"obelga",""" +
+			""""createdAt":"2026-01-01T10:00:00Z"}"""
+		val commentReport = reportJson("r1", "p1").dropLast(1) + ""","comment":$comment}"""
+		val backend = FakeBackend().apply {
+			onJson("/api/v1/profiles/me", profileJson("me-1"))
+			onJson("/api/v1/admin/post-reports", pageJson("$commentReport,${reportJson("r2", "p1")}", 0, 1))
+			on(HttpMethod.Delete, "/api/v1/admin/comments/k1", HttpStatusCode.NoContent) { "" }
+		}
+		val viewModel = AdminViewModel(backend.client())
+		viewModel.refresh()
+		awaitUntil { viewModel.uiState.reports.items.size == 2 }
+		assertEquals("obelga", viewModel.uiState.reports.items.first().comment?.content)
+
+		viewModel.removeReportedContent(viewModel.uiState.reports.items.first())
+		awaitUntil { viewModel.uiState.busyId == null && viewModel.uiState.statusMessage != null }
+
+		assertEquals("Usunięto komentarz", viewModel.uiState.statusMessage)
+		assertEquals(listOf("r2"), viewModel.uiState.reports.items.map { it.id })
+		assertEquals(1, backend.callCount(HttpMethod.Delete, "/api/v1/admin/comments/k1"))
+		assertEquals(0, backend.callCount(HttpMethod.Delete, "/api/v1/admin/posts/p1"))
 	}
 
 	@Test
