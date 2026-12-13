@@ -28,7 +28,13 @@ android {
 	testOptions {
 		unitTests {
 			isIncludeAndroidResources = true
-			all { it.forkEvery = 1 }
+			all {
+				it.forkEvery = 1
+				it.systemProperty(
+					"robolectric.dependency.repo.url",
+					"https://maven-central.storage-download.googleapis.com/maven2",
+				)
+			}
 		}
 	}
 
