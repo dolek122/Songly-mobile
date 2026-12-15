@@ -55,6 +55,45 @@ class ModerationViewModelsTest {
 	}
 
 	@Test
+	fun commentReportGoesToCommentEndpoint() {
+		val backend = FakeBackend().apply {
+			on("/api/v1/posts/p1/comments/k1/reports", HttpStatusCode.Accepted) { "" }
+		}
+		val viewModel = ReportPostViewModel(backend.client(), "p1", "k1")
+		assertTrue(viewModel.isComment)
+
+		viewModel.selectReason("HATE_SPEECH")
+		viewModel.submit()
+		awaitUntil { viewModel.uiState.submitted }
+
+		val body = backend.lastBody(HttpMethod.Post, "/api/v1/posts/p1/comments/k1/reports")!!
+		assertTrue(body, body.contains("\"reason\":\"HATE_SPEECH\""))
+		assertEquals(0, backend.callCount("/api/v1/posts/p1/reports"))
+	}
+
+	@Test
+	fun removingReportedCommentDeletesOnlyTheComment() {
+		val comment = """{"id":"k1","postId":"p1","authorId":"a2","authorDisplayName":"Hejter","content":"obelga",""" +
+			""""createdAt":"2026-01-01T10:00:00Z"}"""
+		val commentReport = { id: String -> reportJson(id, "p1").dropLast(1) + ""","comment":$comment}""" }
+		val backend = FakeBackend().apply {
+			onJson("$base/post-reports", pageJson("${commentReport("r1")},${reportJson("r2", "p1")},${commentReport("r3")}", 0, 1))
+			on(HttpMethod.Delete, "/api/v1/posts/p1/comments/k1", HttpStatusCode.NoContent) { "" }
+		}
+		val viewModel = CommunityModerationViewModel(backend.client(), "c1")
+		viewModel.select(ModerationSection.REPORTS)
+		awaitUntil { viewModel.uiState.reports.items.size == 3 }
+
+		viewModel.removeReportedContent(viewModel.uiState.reports.items.first())
+		awaitUntil { viewModel.uiState.busyId == null && viewModel.uiState.statusMessage != null }
+
+		assertEquals("Usunięto komentarz", viewModel.uiState.statusMessage)
+		assertEquals(listOf("r2"), viewModel.uiState.reports.items.map { it.id })
+		assertEquals(1, backend.callCount(HttpMethod.Delete, "/api/v1/posts/p1/comments/k1"))
+		assertEquals(0, backend.callCount(HttpMethod.Delete, "/api/v1/posts/p1"))
+	}
+
+	@Test
 	fun reportRequiresReason() {
 		val viewModel = ReportPostViewModel(FakeBackend().client(), "p1")
 		assertEquals(false, viewModel.uiState.canSubmit)
@@ -84,7 +123,7 @@ class ModerationViewModelsTest {
 		viewModel.select(ModerationSection.REPORTS)
 		awaitUntil { viewModel.uiState.reports.items.size == 3 }
 
-		viewModel.removePost(viewModel.uiState.reports.items.first())
+		viewModel.removeReportedContent(viewModel.uiState.reports.items.first())
 		awaitUntil { viewModel.uiState.busyId == null && viewModel.uiState.statusMessage != null }
 
 		assertEquals(listOf("r3"), viewModel.uiState.reports.items.map { it.id })

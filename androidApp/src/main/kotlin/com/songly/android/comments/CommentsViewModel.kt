@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.songly.android.moderation.reportThanks
 import com.songly.shared.model.Comment
 import com.songly.shared.model.SonglyApiException
 import com.songly.shared.network.SonglyApiClient
@@ -28,6 +29,9 @@ data class CommentsUiState(
 	val appendErrorMessage: String? = null,
 	val endReached: Boolean = false,
 	val canModerate: Boolean = false,
+	val inCommunity: Boolean? = null,
+	val reportedCommentIds: Set<String> = emptySet(),
+	val notice: String? = null,
 ) {
 	val isEmpty: Boolean
 		get() = !isLoading && errorMessage == null && comments.isEmpty()
@@ -35,6 +39,10 @@ data class CommentsUiState(
 	fun canDelete(comment: Comment): Boolean = comment.authorId == currentUserId || canModerate
 
 	fun isModeration(comment: Comment): Boolean = canModerate && comment.authorId != currentUserId
+
+	fun canReport(comment: Comment): Boolean =
+		currentUserId != null && inCommunity != null && !canModerate && comment.authorId != currentUserId &&
+			comment.id !in reportedCommentIds
 
 	val canSubmit: Boolean
 		get() = draft.isNotBlank() && draft.length <= MAX_COMMENT_LENGTH && !isSubmitting
@@ -50,7 +58,9 @@ class CommentsViewModel(
 
 	private var nextPage = 0
 	private var loadingMore = false
-	private var moderationChecked = false
+	private var postContextLoaded = false
+
+	private data class PostContext(val inCommunity: Boolean, val canModerate: Boolean)
 
 	fun load() {
 		uiState = uiState.copy(isLoading = true, errorMessage = null)
@@ -58,13 +68,14 @@ class CommentsViewModel(
 			try {
 				val page = client.comments(postId, page = 0, size = PAGE_SIZE)
 				val userId = uiState.currentUserId ?: runCatching { client.currentUserId() }.getOrNull()
-				val canModerate = uiState.canModerate || checkModeration()
+				val context = postContext()
 				nextPage = page.number + 1
 				uiState = uiState.copy(
 					isLoading = false,
 					comments = page.content,
 					currentUserId = userId,
-					canModerate = canModerate,
+					canModerate = uiState.canModerate || context?.canModerate == true,
+					inCommunity = context?.inCommunity ?: uiState.inCommunity,
 					endReached = page.last,
 					appendErrorMessage = null,
 				)
@@ -83,12 +94,22 @@ class CommentsViewModel(
 		uiState = uiState.copy(draft = value, submitError = null)
 	}
 
-	private suspend fun checkModeration(): Boolean {
-		if (moderationChecked) return false
+	private suspend fun postContext(): PostContext? {
+		if (postContextLoaded) return null
 		return runCatching {
 			val communityId = client.post(postId).communityId
-			(communityId != null && client.community(communityId).isModerator).also { moderationChecked = true }
-		}.getOrDefault(false)
+			PostContext(
+				inCommunity = communityId != null,
+				canModerate = communityId != null && client.community(communityId).isModerator,
+			).also { postContextLoaded = true }
+		}.getOrNull()
+	}
+
+	fun markReported(comment: Comment) {
+		uiState = uiState.copy(
+			reportedCommentIds = uiState.reportedCommentIds + comment.id,
+			notice = reportThanks(uiState.inCommunity == true),
+		)
 	}
 
 	fun delete(comment: Comment, onDeleted: () -> Unit) {

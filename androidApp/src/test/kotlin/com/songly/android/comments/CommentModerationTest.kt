@@ -6,7 +6,9 @@ import com.songly.android.communityJson
 import com.songly.android.pageJson
 import com.songly.android.postJson
 import com.songly.android.profileJson
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,12 +38,14 @@ class CommentModerationTest {
 		if (communityId != null) onJson("/api/v1/communities/$communityId", communityJson(communityId, myRole))
 	}
 
-	private fun loaded(backend: FakeBackend): CommentsUiState {
+	private fun loaded(backend: FakeBackend): CommentsUiState = loadedViewModel(backend).uiState
+
+	private fun loadedViewModel(backend: FakeBackend): CommentsViewModel {
 		val viewModel = CommentsViewModel(backend.client(), "p1")
 		viewModel.load()
 		val deadline = System.currentTimeMillis() + 5_000
 		while (viewModel.uiState.isLoading && System.currentTimeMillis() < deadline) Thread.sleep(20)
-		return viewModel.uiState
+		return viewModel
 	}
 
 	private fun CommentsUiState.comment(id: String) = comments.first { it.id == id }
@@ -54,6 +58,7 @@ class CommentModerationTest {
 		assertTrue(state.isModeration(state.comment("other")))
 		assertTrue(state.canDelete(state.comment("own")))
 		assertFalse(state.isModeration(state.comment("own")))
+		assertFalse(state.canReport(state.comment("other")))
 	}
 
 	@Test
@@ -62,6 +67,42 @@ class CommentModerationTest {
 
 		assertTrue(state.canDelete(state.comment("own")))
 		assertFalse(state.canDelete(state.comment("other")))
+		assertTrue(state.canReport(state.comment("other")))
+	}
+
+	@Test
+	fun othersCommentsCanBeReportedOnce_andThankYouNamesTheAdministration() {
+		val viewModel = loadedViewModel(backend(communityId = null))
+		val other = viewModel.uiState.comment("other")
+
+		assertTrue(viewModel.uiState.canReport(other))
+		assertFalse(viewModel.uiState.canReport(viewModel.uiState.comment("own")))
+
+		viewModel.markReported(other)
+
+		assertFalse(viewModel.uiState.canReport(other))
+		assertEquals("Dziękujemy — zgłoszenie trafiło do administracji.", viewModel.uiState.notice)
+	}
+
+	@Test
+	fun communityCommentReport_thanksTheModerators() {
+		val viewModel = loadedViewModel(backend(communityId = "c1", myRole = "MEMBER"))
+
+		viewModel.markReported(viewModel.uiState.comment("other"))
+
+		assertEquals("Dziękujemy — zgłoszenie trafiło do moderatorów.", viewModel.uiState.notice)
+	}
+
+	@Test
+	fun unknownPostContext_hidesReporting() {
+		val backend = FakeBackend().apply {
+			onJson("/api/v1/posts/p1/comments", pageJson(commentJson("other", "other-1"), number = 0, totalPages = 1))
+			onJson("/api/v1/profiles/me", profileJson("me-1"))
+		}
+		val state = loaded(backend)
+
+		assertNull(state.inCommunity)
+		assertFalse(state.canReport(state.comment("other")))
 	}
 
 	@Test

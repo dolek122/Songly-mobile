@@ -614,6 +614,7 @@ private fun LoggedInNav(
 					onCommentAdded = { feedViewModel.incrementCommentCount(postId) },
 					onCommentDeleted = { feedViewModel.decrementCommentCount(postId) },
 					onOpenUserProfile = openUserProfile,
+					createReportViewModel = { commentId -> ReportPostViewModel(client, postId, commentId) },
 				)
 			}
 

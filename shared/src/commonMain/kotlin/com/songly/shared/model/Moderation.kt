@@ -19,6 +19,7 @@ data class PostReport(
 	val reportCount: Long = 1,
 	val reporterUpheldCount: Int = 0,
 	val reporterDismissedCount: Int = 0,
+	val comment: Comment? = null,
 )
 
 @Serializable

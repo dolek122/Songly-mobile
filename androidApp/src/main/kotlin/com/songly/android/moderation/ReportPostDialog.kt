@@ -19,11 +19,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.songly.shared.model.REPORT_REASONS
 
-fun reportThanks(communityId: String?): String =
-	if (communityId == null) {
-		"Dziękujemy — zgłoszenie trafiło do administracji."
-	} else {
+fun reportThanks(inCommunity: Boolean): String =
+	if (inCommunity) {
 		"Dziękujemy — zgłoszenie trafiło do moderatorów."
+	} else {
+		"Dziękujemy — zgłoszenie trafiło do administracji."
 	}
 
 @Composable
@@ -41,7 +41,7 @@ fun ReportPostDialog(
 
 	AlertDialog(
 		onDismissRequest = { if (!state.isSubmitting) onDismiss() },
-		title = { Text("Zgłoś post") },
+		title = { Text(if (viewModel.isComment) "Zgłoś komentarz" else "Zgłoś post") },
 		text = {
 			Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
 				Text(

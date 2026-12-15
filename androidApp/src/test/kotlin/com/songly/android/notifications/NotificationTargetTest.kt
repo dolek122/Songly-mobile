@@ -49,6 +49,22 @@ class NotificationTargetTest {
 	}
 
 	@Test
+	fun commentReportsAndRemovals_openTheRightPlace() {
+		assertEquals(NotificationTarget.AdminReports, targetOf(notification("COMMENT_REPORTED")))
+		assertEquals(NotificationTarget.Post("r1"), targetOf(notification("COMMUNITY_COMMENT_REPORTED")))
+		assertEquals(NotificationTarget.Post("r1"), targetOf(notification("COMMENT_REMOVED")))
+		assertNull(targetOf(notification("COMMENT_REPORT_DISMISSED")))
+		assertTrue(isModerationDecision(notification("COMMENT_REMOVED")))
+		assertTrue(isModerationDecision(notification("COMMENT_REPORT_DISMISSED")))
+		assertFalse(isModerationDecision(notification("COMMENT_REPORTED")))
+		assertEquals("Administracja usunęła Twój komentarz", notificationText(notification("COMMENT_REMOVED")))
+		assertEquals(
+			"Moderacja odrzuciła Twoje zgłoszenie komentarza",
+			notificationText(notification("COMMENT_REPORT_DISMISSED")),
+		)
+	}
+
+	@Test
 	fun banNotificationDoesNotNameModerator() {
 		assertEquals("Moderacja zbanowała Cię w społeczności", notificationText(notification("COMMUNITY_BANNED")))
 	}

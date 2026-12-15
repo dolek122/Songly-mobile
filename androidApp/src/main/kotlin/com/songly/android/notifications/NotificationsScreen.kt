@@ -232,8 +232,9 @@ internal sealed interface NotificationTarget {
 }
 
 internal fun targetOf(notification: Notification): NotificationTarget? = when (notification.type) {
-	"POST_LIKED", "POST_COMMENTED", "POST_SHARED", "COMMUNITY_POST_REPORTED", "COMMUNITY_COMMENT_REMOVED" ->
-		NotificationTarget.Post(notification.resourceId)
+	"POST_LIKED", "POST_COMMENTED", "POST_SHARED", "COMMUNITY_POST_REPORTED", "COMMUNITY_COMMENT_REMOVED",
+	"COMMUNITY_COMMENT_REPORTED", "COMMENT_REMOVED",
+	-> NotificationTarget.Post(notification.resourceId)
 
 	"COMMUNITY_MEMBER_JOINED", "COMMUNITY_BANNED", "COMMUNITY_POST_REMOVED", "BAN_APPEAL_SUBMITTED",
 	"BAN_APPEAL_ACCEPTED", "BAN_APPEAL_REJECTED", "BAN_ESCALATION_ACCEPTED", "BAN_ESCALATION_REJECTED",
@@ -242,7 +243,7 @@ internal fun targetOf(notification: Notification): NotificationTarget? = when (n
 
 	"FRIEND_REQUEST_RECEIVED" -> NotificationTarget.Friends
 
-	"POST_REPORTED" -> NotificationTarget.AdminReports
+	"POST_REPORTED", "COMMENT_REPORTED" -> NotificationTarget.AdminReports
 
 	else -> null
 }
@@ -250,6 +251,7 @@ internal fun targetOf(notification: Notification): NotificationTarget? = when (n
 internal val MODERATION_DECISIONS = setOf(
 	"COMMUNITY_BANNED", "COMMUNITY_POST_REMOVED", "COMMUNITY_COMMENT_REMOVED", "POST_REPORT_DISMISSED",
 	"BAN_APPEAL_ACCEPTED", "BAN_APPEAL_REJECTED", "BAN_ESCALATION_ACCEPTED", "BAN_ESCALATION_REJECTED", "POST_REMOVED",
+	"COMMENT_REPORT_DISMISSED", "COMMENT_REMOVED",
 )
 
 internal fun isModerationDecision(notification: Notification): Boolean = notification.type in MODERATION_DECISIONS
@@ -270,6 +272,10 @@ internal fun notificationText(notification: Notification): String {
 		"POST_REPORT_DISMISSED" -> "Moderacja odrzuciła Twoje zgłoszenie"
 		"POST_REPORTED" -> "Nowe zgłoszenie posta do rozpatrzenia przez administrację"
 		"POST_REMOVED" -> "Administracja usunęła Twój post"
+		"COMMUNITY_COMMENT_REPORTED" -> "Nowe zgłoszenie komentarza do rozpatrzenia"
+		"COMMENT_REPORTED" -> "Nowe zgłoszenie komentarza do rozpatrzenia przez administrację"
+		"COMMENT_REPORT_DISMISSED" -> "Moderacja odrzuciła Twoje zgłoszenie komentarza"
+		"COMMENT_REMOVED" -> "Administracja usunęła Twój komentarz"
 		"BAN_APPEAL_SUBMITTED" -> "Nowe odwołanie od bana do rozpatrzenia"
 		"BAN_APPEAL_ACCEPTED" -> "Moderacja uznała Twoje odwołanie — ban zdjęty"
 		"BAN_APPEAL_REJECTED" -> "Moderacja odrzuciła Twoje odwołanie od bana"

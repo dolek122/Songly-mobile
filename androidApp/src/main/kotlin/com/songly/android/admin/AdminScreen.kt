@@ -140,7 +140,7 @@ private fun LazyListScope.reportItems(
 			busy = state.busyId == report.id,
 			onOpenPost = { onOpenPost(report.post.id) },
 			onOpenReporter = { onOpenProfile(report.reporterId) },
-			onRemovePost = { viewModel.removeReportedPost(report) },
+			onRemove = { viewModel.removeReportedContent(report) },
 			onDismiss = { viewModel.dismissReport(report) },
 		)
 	}
@@ -359,5 +359,8 @@ private fun analyticsLabel(type: String): String = when (type) {
 	"BAN_APPEAL_ACCEPTED" -> "Uznane odwołania"
 	"BAN_APPEAL_REJECTED" -> "Odrzucone odwołania"
 	"POST_REMOVED" -> "Posty usunięte przez administrację"
+	"COMMENT_FIRST_REPORTED" -> "Zgłoszone komentarze"
+	"COMMENT_REPORT_DISMISSED" -> "Odrzucone zgłoszenia komentarzy"
+	"COMMENT_REMOVED" -> "Komentarze usunięte przez administrację"
 	else -> type
 }

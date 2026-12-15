@@ -604,6 +604,13 @@ class SonglyApiClient internal constructor(
 		}.ensureSuccessOrThrow()
 
 	@Throws(Exception::class)
+	suspend fun reportComment(postId: String, commentId: String, reason: String, details: String?) =
+		http.post("$base/api/v1/posts/$postId/comments/$commentId/reports") {
+			contentType(ContentType.Application.Json)
+			setBody(ReportPostRequest(reason, details))
+		}.ensureSuccessOrThrow()
+
+	@Throws(Exception::class)
 	suspend fun postReports(communityId: String, page: Int = 0, size: Int = 20): Page<PostReport> =
 		http.get("$base/api/v1/communities/$communityId/post-reports") {
 			parameter("page", page)
@@ -736,6 +743,10 @@ class SonglyApiClient internal constructor(
 	@Throws(Exception::class)
 	suspend fun removePostAsAdmin(postId: String) =
 		http.delete("$base/api/v1/admin/posts/$postId").ensureSuccessOrThrow()
+
+	@Throws(Exception::class)
+	suspend fun removeCommentAsAdmin(commentId: String) =
+		http.delete("$base/api/v1/admin/comments/$commentId").ensureSuccessOrThrow()
 
 	@Throws(Exception::class)
 	suspend fun platformModerationLog(userId: String? = null, page: Int = 0, size: Int = 20): Page<ModerationLogEntry> =

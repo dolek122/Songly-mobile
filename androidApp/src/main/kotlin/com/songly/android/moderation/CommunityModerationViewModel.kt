@@ -76,9 +76,19 @@ class CommunityModerationViewModel(
 		}
 	}
 
-	fun removePost(report: PostReport) = act(report.id, success = "Usunięto post") {
-		client.deletePost(report.post.id)
-		uiState = uiState.copy(reports = uiState.reports.removeIf { it.post.id == report.post.id })
+	fun removeReportedContent(report: PostReport) {
+		val comment = report.comment
+		if (comment == null) {
+			act(report.id, success = "Usunięto post") {
+				client.deletePost(report.post.id)
+				uiState = uiState.copy(reports = uiState.reports.removeIf { it.post.id == report.post.id })
+			}
+			return
+		}
+		act(report.id, success = "Usunięto komentarz") {
+			client.deleteComment(report.post.id, comment.id)
+			uiState = uiState.copy(reports = uiState.reports.removeIf { it.comment?.id == comment.id })
+		}
 	}
 
 	fun dismiss(report: PostReport) = act(report.id, success = "Odrzucono zgłoszenie") {

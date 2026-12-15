@@ -98,7 +98,7 @@ fun FeedScreen(
 			viewModel = reportViewModel,
 			onReported = {
 				reportingPost = null
-				scope.launch { snackbarHostState.showSnackbar(reportThanks(reporting.communityId)) }
+				scope.launch { snackbarHostState.showSnackbar(reportThanks(reporting.communityId != null)) }
 			},
 			onDismiss = { reportingPost = null },
 			inCommunity = reporting.communityId != null,
