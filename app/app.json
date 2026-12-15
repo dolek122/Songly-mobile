@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Songly",
+    "slug": "songly",
+    "scheme": "songly",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#121212",
+    "ios": {
+      "bundleIdentifier": "com.songly.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.songly.android",
+      "adaptiveIcon": {
+        "backgroundColor": "#121212",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["android.permission.POST_NOTIFICATIONS"],
+      "predictiveBackGestureEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-image",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#121212"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1ED760"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Songly potrzebuje dostępu do zdjęć, żeby dodać avatar albo zdjęcie do posta."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiBaseUrl": null
+    }
+  }
+}

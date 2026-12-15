@@ -2,6 +2,8 @@
 
 Aplikacja mobilna Songly: Kotlin Multiplatform (`shared`: modele i klient REST) oraz natywny UI — Jetpack Compose (`androidApp`) i SwiftUI (`iosApp`). Backend: [Songly-backend](https://github.com/dolek122/Songly-backend).
 
+**Nowa wersja w React Native (Expo) jest w katalogu [`app/`](app/README.md)** — jeden kod dla Androida i iOS, z tymi samymi funkcjami co `androidApp`.
+
 ## Uruchomienie
 
 Wymagania: JDK 17–21, Android Studio, Xcode (iOS, tylko macOS).
