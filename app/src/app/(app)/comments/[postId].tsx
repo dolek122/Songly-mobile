@@ -26,6 +26,7 @@ export default function CommentsScreen() {
   const commentsKey = ['comments', postId];
   const list = usePagedList(commentsKey, (page) => api.comments(postId, page), (c: Comment) => c.id, {
     errorAction: 'Nie udało się wczytać komentarzy',
+    refetchOnOpen: true,
   });
 
   // Czy post jest w społeczności i czy moderuję ją (moderator może usuwać cudze komentarze).

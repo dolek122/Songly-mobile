@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { pendingLinks, usePendingLinks } from '../../session/pendingLinks';
 import { useSession } from '../../session/SessionProvider';
 
-export const unstable_settings = { initialRouteName: 'login' };
+export const unstable_settings = { anchor: 'login' };
 
 export default function AuthLayout() {
   const { authLink } = usePendingLinks();

@@ -103,6 +103,12 @@ export function confirm({
   onConfirm: () => void;
   destructive?: boolean;
 }) {
+  // react-native-web nie implementuje Alert.alert (wywołanie nic nie robi), więc w przeglądarce
+  // potwierdzamy natywnym oknem.
+  if (Platform.OS === 'web') {
+    if (globalThis.confirm?.(message ? `${title}\n\n${message}` : title)) onConfirm();
+    return;
+  }
   Alert.alert(title, message, [
     { text: 'Anuluj', style: 'cancel' },
     { text: confirmLabel, style: destructive ? 'destructive' : 'default', onPress: onConfirm },

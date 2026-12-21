@@ -6,14 +6,19 @@ import { Platform } from 'react-native';
 import { api } from '../api/client';
 import { pendingLinks } from '../session/pendingLinks';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+/** W przeglądarce (podgląd i testy) moduł powiadomień nie działa — tam nic nie podpinamy. */
+const NOTIFICATIONS_AVAILABLE = Platform.OS !== 'web';
+
+if (NOTIFICATIONS_AVAILABLE) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 /**
  * Pushe z backendu idą przez FCM (PUSH_PROVIDER=fcm). Na Androidzie token FCM daje
@@ -36,6 +41,7 @@ async function registerDevice() {
 
 export function usePushNotifications() {
   useEffect(() => {
+    if (!NOTIFICATIONS_AVAILABLE) return;
     const open = () => pendingLinks.openNotifications();
     if (Notifications.getLastNotificationResponse()) {
       Notifications.clearLastNotificationResponse();

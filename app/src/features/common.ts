@@ -6,6 +6,13 @@ import { errorMessage } from '../api/errors';
 import { isLastPage, type Page } from '../api/models';
 import { plusDistinct } from '../lib/lists';
 
+/**
+ * Dla ekranów szczegółów (społeczność, profil, post, komentarze): przy każdym otwarciu pobieramy dane
+ * od nowa, jak ekrany aplikacji Kotlin. Wcześniejsza kopia z cache jest widoczna od razu, a globalne
+ * staleTime (30 s) chroni tylko zakładki przed zapytaniami przy każdym przełączeniu.
+ */
+export const REFETCH_ON_OPEN = { refetchOnMount: 'always' } as const;
+
 /** Profil zalogowanego użytkownika (userId do rozpoznawania własnych treści). */
 export function useMe() {
   return useQuery({ queryKey: ['me'], queryFn: () => api.myProfile(), staleTime: 5 * 60_000 });
@@ -23,7 +30,7 @@ export function usePagedList<T>(
   queryKey: QueryKey,
   fetchPage: (page: number) => Promise<Page<T>>,
   keyOf: (item: T) => string,
-  options: { enabled?: boolean; errorAction?: string } = {},
+  options: { enabled?: boolean; errorAction?: string; refetchOnOpen?: boolean } = {},
 ) {
   const query = useInfiniteQuery({
     queryKey,
@@ -31,6 +38,7 @@ export function usePagedList<T>(
     initialPageParam: 0,
     getNextPageParam: (last) => (isLastPage(last) ? undefined : last.page.number + 1),
     enabled: options.enabled,
+    refetchOnMount: options.refetchOnOpen ? 'always' : true,
   });
   const items = useMemo(
     () => (query.data?.pages ?? []).reduce<T[]>((acc, page) => plusDistinct(acc, page.content, keyOf), []),

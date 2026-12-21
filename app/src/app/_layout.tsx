@@ -1,8 +1,10 @@
 import { Stack, ThemeProvider, SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { enableScreens } from 'react-native-screens';
 
 import { SessionProvider, useSession } from '../session/SessionProvider';
 import { Backdrop } from '../ui/components';
@@ -10,6 +12,10 @@ import { ToastProvider } from '../ui/overlays';
 import { navigationTheme } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
+
+// Na Androidzie i iOS react-native-screens odpina nieaktywne ekrany. W przeglądarce jest domyślnie
+// wyłączone, a wtedy przezroczyste karty zakładek prześwitują przez siebie.
+if (Platform.OS === 'web') enableScreens(true);
 
 export default function RootLayout() {
   return (

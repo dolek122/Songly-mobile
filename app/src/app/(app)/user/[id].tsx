@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { api } from '../../../api/client';
 import { errorMessage, isApiError } from '../../../api/errors';
 import type { PublicProfile } from '../../../api/models';
-import { useMyUserId } from '../../../features/common';
+import { REFETCH_ON_OPEN, useMyUserId } from '../../../features/common';
 import { PostList } from '../../../features/PostList';
 import { postKeys } from '../../../features/posts';
 import { useSession } from '../../../session/SessionProvider';
@@ -40,6 +40,7 @@ export default function UserProfileScreen() {
       const blocked = (await api.currentUserId().catch(() => null)) === id ? false : await api.isBlocking(id).catch(() => false);
       return { profile, blocked };
     },
+    ...REFETCH_ON_OPEN,
   });
 
   if (query.isPending || !query.data) {
@@ -72,6 +73,7 @@ export default function UserProfileScreen() {
           query.data.blocked ? 'Odblokuj tę osobę, żeby zobaczyć jej posty.' : 'Ten użytkownik nie opublikował jeszcze żadnego posta.'
         }
         onRefresh={() => query.refetch()}
+        refetchOnOpen
         header={
           <View style={{ gap: spacing.lg, marginBottom: spacing.md }}>
             <ProfileContent data={query.data} isSelf={isSelf} />

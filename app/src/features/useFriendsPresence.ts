@@ -1,18 +1,28 @@
+import { fetch as streamingFetch } from 'expo/fetch';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import EventSource from 'react-native-sse';
 
 import { api } from '../api/client';
 import { isApiError } from '../api/errors';
 import type { FriendNowPlaying } from '../api/models';
-import { applyPresenceChange, presenceProblemFor, reconnectDelayMs, type FriendsPresence } from '../lib/presence';
+import { applyPresenceChange, presenceProblemFor, reconnectDelayMs, type FriendsPresence, type PresenceProblem } from '../lib/presence';
+import { createSseParser } from '../lib/sse';
 
-type StreamEvent = 'now-playing';
+class StreamStatusError extends Error {
+  /** retryNow: token właśnie odświeżony — łączymy od razu, bez czekania. */
+  constructor(
+    readonly status: number,
+    readonly retryNow = false,
+  ) {
+    super(`HTTP ${status}`);
+  }
+}
 
 /**
- * Obecność znajomych na żywo (SonglyApiClient.friendsPresence): najpierw migawka z
- * /now-playing/friends, potem zmiany ze strumienia SSE. Po zerwaniu — ponowne łączenie
- * z rosnącym odstępem; 429 oznacza limit strumieni na innych urządzeniach.
+ * Obecność znajomych na żywo (SonglyApiClient.friendsPresence): strumień SSE zmian i migawka
+ * z /now-playing/friends. Strumień otwieramy przed migawką, żeby nie zgubić zmian między nimi. Każde zakończenie strumienia —
+ * błąd sieci, odrzucenie albo zwykłe zamknięcie przez serwer (limit czasu) — kończy się
+ * ponownym połączeniem z rosnącym odstępem; 429 oznacza limit strumieni na innych urządzeniach.
  * Strumień działa tylko, gdy ekran jest widoczny.
  */
 export function useFriendsPresence(): FriendsPresence & { connecting: boolean } {
@@ -21,73 +31,100 @@ export function useFriendsPresence(): FriendsPresence & { connecting: boolean } 
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
-      let source: EventSource<StreamEvent> | null = null;
+      let controller: AbortController | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
       let attempt = 0;
+      let refreshed = false;
       let friends: FriendNowPlaying[] = [];
 
       const publish = (next: FriendsPresence) => {
         if (!cancelled) setState(next);
       };
 
-      const retry = (problem: FriendsPresence['problem']) => {
-        source?.removeAllEventListeners();
-        source?.close();
-        source = null;
+
+      const streamOnce = async () => {
+        const tokens = await api.http.storage.getTokens();
+        controller = new AbortController();
+        const response = await streamingFetch(api.nowPlayingStreamUrl(), {
+          headers: {
+            Accept: 'text/event-stream',
+            ...(tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {}),
+          },
+          signal: controller.signal,
+        });
+        if (!response.ok || !response.body) {
+          if (response.status === 401 && !refreshed && (await api.http.refreshTokens(tokens).catch(() => null))) {
+            refreshed = true;
+            throw new StreamStatusError(401, true);
+          }
+          throw new StreamStatusError(response.status);
+        }
+        attempt = 0;
+        refreshed = false;
+
+        // Strumień jest otwarty, zanim pobierzemy migawkę: zmiany, które przyjdą w międzyczasie,
+        // czekają w kolejce i trafiają na migawkę — nic nie ginie między jednym a drugim.
+        let snapshotLoaded = false;
+        const queued: FriendNowPlaying[] = [];
+        const parser = createSseParser((event) => {
+          if (event.event !== 'now-playing' && event.event !== 'message') return;
+          let change: FriendNowPlaying;
+          try {
+            change = JSON.parse(event.data) as FriendNowPlaying;
+          } catch {
+            return; // pojedyncze uszkodzone zdarzenie pomijamy
+          }
+          if (!snapshotLoaded) {
+            queued.push(change);
+            return;
+          }
+          friends = applyPresenceChange(friends, change);
+          publish({ friends, live: true, problem: null });
+        });
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        const pump = (async () => {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done || cancelled) return;
+            parser.push(value);
+          }
+        })();
+
+        let snapshot: FriendNowPlaying[];
+        try {
+          snapshot = await api.friendsNowPlaying();
+        } catch (e) {
+          controller.abort();
+          await pump.catch(() => undefined);
+          throw e;
+        }
+        friends = queued.splice(0).reduce(applyPresenceChange, snapshot);
+        snapshotLoaded = true;
+        publish({ friends, live: true, problem: null });
+        await pump;
+      };
+
+      const connect = async () => {
+        timer = null;
+        let problem: PresenceProblem = 'CONNECTION';
+        try {
+          await streamOnce();
+        } catch (e) {
+          if (e instanceof StreamStatusError && e.retryNow && !cancelled) return void connect();
+          if (e instanceof StreamStatusError) problem = presenceProblemFor(e.status);
+          else if (isApiError(e)) problem = presenceProblemFor(e.status);
+        }
         if (cancelled) return;
         publish({ friends, live: false, problem });
         timer = setTimeout(connect, reconnectDelayMs(attempt));
         attempt++;
       };
 
-      const connect = async () => {
-        timer = null;
-        try {
-          // Zwykłe żądanie odświeży też wygasły token, zanim otworzymy strumień.
-          friends = await api.friendsNowPlaying();
-          if (cancelled) return;
-          publish({ friends, live: true, problem: null });
-          const token = await api.http.accessToken();
-          if (cancelled) return;
-          const es = new EventSource<StreamEvent>(api.nowPlayingStreamUrl(), {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-            timeout: 0,
-            pollingInterval: 0,
-          });
-          source = es;
-          const onChange = (data: string | null) => {
-            if (!data) return;
-            try {
-              friends = applyPresenceChange(friends, JSON.parse(data) as FriendNowPlaying);
-              publish({ friends, live: true, problem: null });
-            } catch {
-              // pojedyncze uszkodzone zdarzenie pomijamy
-            }
-          };
-          es.addEventListener('open', () => {
-            attempt = 0;
-          });
-          es.addEventListener('now-playing', (e) => onChange(e.data));
-          es.addEventListener('message', (e) => onChange(e.data));
-          es.addEventListener('error', (e) => {
-            const status = e.type === 'error' ? e.xhrStatus : undefined;
-            if (status === 401) {
-              void api.http.storage.getTokens().then((t) => api.http.refreshTokens(t)).catch(() => undefined);
-            }
-            retry(presenceProblemFor(status));
-          });
-          es.addEventListener('close', () => retry('CONNECTION'));
-        } catch (e) {
-          retry(isApiError(e) ? presenceProblemFor(e.status) : 'CONNECTION');
-        }
-      };
-
       void connect();
       return () => {
         cancelled = true;
         if (timer) clearTimeout(timer);
-        source?.removeAllEventListeners();
-        source?.close();
+        controller?.abort();
       };
     }, []),
   );

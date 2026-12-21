@@ -22,6 +22,7 @@ export function PostList({
   enabled = true,
   canModerate = false,
   onRefresh,
+  refetchOnOpen = false,
 }: {
   queryKey: QueryKey;
   fetchPage: (page: number) => Promise<Page<Post>>;
@@ -30,12 +31,14 @@ export function PostList({
   enabled?: boolean;
   canModerate?: boolean;
   onRefresh?: () => void;
+  refetchOnOpen?: boolean;
 }) {
   const me = useMyUserId();
   const toast = useToast();
   const list = usePagedList(queryKey, fetchPage, (p: Post) => p.id, {
     enabled,
     errorAction: 'Nie udało się wczytać postów',
+    refetchOnOpen,
   });
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
 
