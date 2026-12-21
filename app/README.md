@@ -1,0 +1,80 @@
+# Songly — React Native (Expo)
+
+Aplikacja Songly napisana w React Native (Expo SDK 58, Expo Router, TypeScript). Odwzorowuje funkcje
+aplikacji Kotlin (`androidApp` + `shared`) i korzysta z tego samego API [Songly-backend](https://github.com/dolek122/Songly-backend).
+
+## Co jest w środku
+
+| Obszar | Ekrany |
+| --- | --- |
+| Konto | logowanie, rejestracja z potwierdzeniem maila (`songly://verify-email`), reset hasła (`songly://reset-password`), zawieszenie konta z odwołaniem, wybór gatunków na start |
+| Główna | feed z doładowywaniem, migawka offline, „Teraz słuchają”, polubienia/udostępnienia, komentarze, zgłoszenia, nowy post ze zdjęciem |
+| Muzyka | Spotify (OAuth przez przeglądarkę → `songly://now-playing/spotify`), status wpisany ręcznie, widoczność dla znajomych, „Znajomi teraz” na żywo (SSE) |
+| Społeczności | lista / moje, tworzenie, szczegóły z postami i członkami, moderacja (zgłoszenia, bany, odwołania, role, dziennik), ban i odwołanie do administracji |
+| Znajomi | wyszukiwanie, zaproszenia, znajomi, zablokowani, dopasowani (matching) |
+| Profil | edycja profilu i avatara, ulubione gatunki, zmiana hasła, usuwanie konta, powiadomienia (w aplikacji, push, mail), panel administratora |
+
+## Struktura
+
+```
+src/
+  api/        klient REST (wszystkie endpointy), modele, tokeny w SecureStore, odświeżanie JWT
+  app/        trasy Expo Router: (auth), suspended, onboarding, (app)/(tabs) i ekrany szczegółów
+  features/   logika ekranów: posty, komentarze, zgłoszenia, moderacja, push, obecność (SSE)
+  lib/        czyste funkcje (linki, daty, obecność) — przetestowane
+  session/    stan sesji (bramki: zawieszenie → onboarding → aplikacja), linki z maila, cache feedu
+  ui/         motyw i komponenty
+contract/openapi.json   kontrakt backendu; testy pilnują zgodności modeli i endpointów
+```
+
+## Uruchomienie
+
+Wymagania: Node 22+, Android Studio (emulator) lub Xcode (iOS, macOS).
+
+```
+npm install
+npm run android      # buduje development build i uruchamia na emulatorze/urządzeniu
+npm run ios
+npm start            # sam serwer Metro dla już zainstalowanego development builda
+```
+
+Aplikacja używa natywnych modułów (SecureStore, powiadomienia, SSE), więc potrzebny jest development build
+(`expo run:*` albo EAS Build) — Expo Go nie obsłuży pushy.
+
+Adres API:
+
+- w trybie deweloperskim: `http://10.0.2.2:8080` (emulator Androida) / `http://localhost:8080` (symulator iOS),
+- w buildzie produkcyjnym: backend staging na Render,
+- dowolny inny: `EXPO_PUBLIC_API_URL=https://… npm start`.
+
+## Testy i kontrola jakości
+
+```
+npm run typecheck
+npm run lint
+npm test
+```
+
+Po zmianie API w backendzie odśwież kontrakt i uruchom testy (wyłapią brakujące pola i endpointy):
+
+```
+npm run contract:sync
+```
+
+## Push
+
+Android: połóż `google-services.json` z projektu Firebase obok `app.json` (albo podaj ścieżkę w
+`GOOGLE_SERVICES_JSON`), a na backendzie ustaw `PUSH_PROVIDER=fcm` i `FCM_CREDENTIALS_JSON`. Backend wysyła
+wiadomości data-only; aplikacja pokazuje je przez `expo-notifications` i po dotknięciu otwiera listę powiadomień.
+
+iOS: backend rejestruje tylko tokeny FCM, a Expo daje na iOS token APNs — rejestracja pushy na iOS jest więc
+wyłączona do czasu dodania Firebase Messaging po stronie iOS. Powiadomienia w aplikacji działają normalnie.
+
+## Wydanie
+
+```
+npx eas build --platform android    # albo: npx expo prebuild && cd android && ./gradlew bundleRelease
+```
+
+Identyfikatory: Android `com.songly.android` (ten sam co aplikacja Kotlin — wydanie RN ją zastąpi), iOS `com.songly.app`.
+Każde wydanie wymaga wyższego `version`/`versionCode`.

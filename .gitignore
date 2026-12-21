@@ -27,3 +27,4 @@ DerivedData/
 
 *.md
 !/README.md
+!/app/README.md
