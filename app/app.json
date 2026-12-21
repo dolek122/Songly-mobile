@@ -10,7 +10,8 @@
     "backgroundColor": "#121212",
     "ios": {
       "bundleIdentifier": "com.songly.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.songly.android",
@@ -21,7 +22,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": ["android.permission.POST_NOTIFICATIONS"],
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "versionCode": 2
     },
     "plugins": [
       "expo-router",
@@ -48,7 +50,8 @@
         {
           "photosPermission": "Songly potrzebuje dostępu do zdjęć, żeby dodać avatar albo zdjęcie do posta."
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true

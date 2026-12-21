@@ -84,9 +84,28 @@ wyłączona do czasu dodania Firebase Messaging po stronie iOS. Powiadomienia w 
 
 ## Wydanie
 
+Identyfikatory: Android `com.songly.android` (ten sam co aplikacja Kotlin — wydanie RN ją zastąpi), iOS `com.songly.app`.
+Każde wydanie wymaga wyższego `version` i `android.versionCode` / `ios.buildNumber` w `app.json`
+(aplikacja Kotlin ma `versionCode` 1, więc RN zaczyna od 2).
+
+Aktualizacja zainstaluje się na miejscu aplikacji Kotlin tylko z tym samym kluczem podpisu.
+
+**EAS Build** (`eas.json`: `preview` — APK do testów, `production` — AAB do Google Play):
+
 ```
-npx eas build --platform android    # albo: npx expo prebuild && cd android && ./gradlew bundleRelease
+npx eas-cli init                       # raz: łączy projekt z kontem Expo (dopisze projectId)
+npx eas-cli credentials -p android     # raz: production → Keystore → wgraj istniejący klucz aplikacji Kotlin
+npx eas-cli build -p android --profile production
 ```
 
-Identyfikatory: Android `com.songly.android` (ten sam co aplikacja Kotlin — wydanie RN ją zastąpi), iOS `com.songly.app`.
-Każde wydanie wymaga wyższego `version`/`versionCode`.
+`google-services.json` dla EAS: zmienna środowiskowa EAS typu plik o nazwie `GOOGLE_SERVICES_JSON`
+(`app.config.ts` czyta z niej ścieżkę).
+
+**Lokalnie** (`expo prebuild` + Gradle): plugin `plugins/withReleaseSigning.js` podpisuje wydanie kluczem
+z tych samych zmiennych co aplikacja Kotlin — `SONGLY_KEYSTORE_FILE`, `SONGLY_KEYSTORE_PASSWORD`,
+`SONGLY_KEY_ALIAS`, `SONGLY_KEY_PASSWORD` (zmienne środowiskowe albo `~/.gradle/gradle.properties`).
+Bez nich wydanie dostaje klucz debug (Gradle ostrzega), którego Google Play nie przyjmie.
+
+```
+npx expo prebuild -p android && cd android && ./gradlew bundleRelease
+```
