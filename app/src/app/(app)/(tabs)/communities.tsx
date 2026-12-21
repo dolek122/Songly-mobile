@@ -1,7 +1,7 @@
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { api } from '../../../api/client';
 import { errorMessage } from '../../../api/errors';
@@ -125,27 +125,36 @@ export default function CommunitiesScreen() {
 
 function CommunityCard({ community, onToggleMembership }: { community: Community; onToggleMembership: () => void }) {
   return (
-    <Card onPress={() => router.push({ pathname: '/community/[id]', params: { id: community.id } })} accessibilityLabel={community.name}>
+    // Przycisk członkostwa leży obok klikalnej części karty, nie w niej: zagnieżdżone przyciski czytnik ekranu
+    // łączy w jeden element, a w przeglądarce to niepoprawny HTML (<button> w <button>).
+    <Card>
       <Row style={{ alignItems: 'flex-start' }}>
-        <CommunityTile name={community.name} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T variant="titleMedium" numberOfLines={1}>
-            {community.name}
-          </T>
-          {community.description ? (
-            <T color={colors.textSecondary} numberOfLines={2}>
-              {community.description}
+        <Pressable
+          onPress={() => router.push({ pathname: '/community/[id]', params: { id: community.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={community.name}
+          style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }, pressed && { opacity: 0.85 }]}
+        >
+          <CommunityTile name={community.name} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T variant="titleMedium" numberOfLines={1}>
+              {community.name}
             </T>
-          ) : null}
-          <T variant="bodySmall" color={colors.textSecondary}>
-            {membersLabel(community.memberCount)}
-          </T>
-          {community.ownerDisplayName ? (
-            <T variant="bodySmall" color={colors.textSecondary} numberOfLines={1}>
-              {`Założyciel: ${community.ownerDisplayName}`}
+            {community.description ? (
+              <T color={colors.textSecondary} numberOfLines={2}>
+                {community.description}
+              </T>
+            ) : null}
+            <T variant="bodySmall" color={colors.textSecondary}>
+              {membersLabel(community.memberCount)}
             </T>
-          ) : null}
-        </View>
+            {community.ownerDisplayName ? (
+              <T variant="bodySmall" color={colors.textSecondary} numberOfLines={1}>
+                {`Założyciel: ${community.ownerDisplayName}`}
+              </T>
+            ) : null}
+          </View>
+        </Pressable>
         {isCommunityOwner(community) ? (
           <T variant="labelLarge" color={colors.green}>
             Właściciel

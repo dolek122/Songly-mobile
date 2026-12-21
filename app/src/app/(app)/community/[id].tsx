@@ -14,7 +14,7 @@ import {
   type CommunityMember,
 } from '../../../api/models';
 import { formatDate, formatDateTime } from '../../../lib/relativeTime';
-import { useMyUserId, usePagedList } from '../../../features/common';
+import { REFETCH_ON_OPEN, useMyUserId, usePagedList } from '../../../features/common';
 import { CommunityTile, communityKeys, membersLabel } from '../../../features/communities';
 import { CommunityModeration } from '../../../features/CommunityModeration';
 import { appealLabel } from '../../../features/moderation';
@@ -45,12 +45,15 @@ export default function CommunityDetailScreen() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useMyUserId();
-  const community = useQuery({ queryKey: communityKeys.detail(id), queryFn: () => api.community(id) });
+  const community = useQuery({ queryKey: communityKeys.detail(id), queryFn: () => api.community(id), ...REFETCH_ON_OPEN });
   const membership = useQuery({
     queryKey: ['communities', 'membership', id],
     queryFn: () => api.membershipStatus(id).catch(() => null),
+    ...REFETCH_ON_OPEN,
   });
-  const members = usePagedList(communityKeys.members(id), (p) => api.communityMembers(id, p, 20), (m: CommunityMember) => m.userId);
+  const members = usePagedList(communityKeys.members(id), (p) => api.communityMembers(id, p, 20), (m: CommunityMember) => m.userId, {
+    refetchOnOpen: true,
+  });
   const [tab, setTab] = useState<Tab>('POSTS');
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -174,6 +177,7 @@ export default function CommunityDetailScreen() {
         emptyText="W tej społeczności nie ma jeszcze postów."
         canModerate={canModerate}
         onRefresh={reload}
+        refetchOnOpen
       />
     );
   } else if (tab === 'MEMBERS') {

@@ -5,7 +5,7 @@ import { ScrollView } from 'react-native';
 
 import { api } from '../../../api/client';
 import { errorMessage, isApiError } from '../../../api/errors';
-import { useMyUserId } from '../../../features/common';
+import { REFETCH_ON_OPEN, useMyUserId } from '../../../features/common';
 import { postKeys } from '../../../features/posts';
 import { PostItem } from '../../../features/PostItem';
 import { ReportDialog, reportThanks, type ReportTarget } from '../../../features/ReportDialog';
@@ -15,7 +15,7 @@ import { colors, spacing } from '../../../ui/theme';
 export default function PostDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMyUserId();
-  const post = useQuery({ queryKey: postKeys.detail(id), queryFn: () => api.post(id) });
+  const post = useQuery({ queryKey: postKeys.detail(id), queryFn: () => api.post(id), ...REFETCH_ON_OPEN });
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [reportedNotice, setReportedNotice] = useState<string | null>(null);
 
