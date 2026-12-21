@@ -1,0 +1,4 @@
+# Testy E2E Maestro: każdy plik *.yaml w tym katalogu to osobny test; common/ to wspólne kroki.
+# Uruchomienie: npm run e2e:android / npm run e2e:ios (szczegóły w README).
+flows:
+  - "*"

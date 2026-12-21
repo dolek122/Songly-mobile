@@ -1,0 +1,23 @@
+# Wylogowanie z zakładki Profil (z potwierdzeniem).
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Profil"
+    timeout: 30000
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element:
+      id: "Wyloguj się"
+- tapOn:
+    id: "Wyloguj się"
+- runFlow:
+    when:
+      visible: "Wylogować się\\?"
+    commands:
+      - tapOn:
+          text: "Wyloguj się"
+          below: "Wylogować się\\?"
+- extendedWaitUntil:
+    visible:
+      id: "E-mail"
+    timeout: 30000

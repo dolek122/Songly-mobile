@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import { colors, spacing } from '../../../ui/theme';
 const MAX_COMMENT_LENGTH = 500;
 
 export default function CommentsScreen() {
+  const commentInputId = useId();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -164,6 +165,8 @@ export default function CommentsScreen() {
             editable={!submitting}
             multiline
             accessibilityLabel="Treść komentarza"
+            testID="Treść komentarza"
+            nativeID={commentInputId}
             style={{
               flex: 1,
               maxHeight: 120,
@@ -182,6 +185,7 @@ export default function CommentsScreen() {
             disabled={!canSubmit}
             accessibilityRole="button"
             accessibilityLabel="Wyślij komentarz"
+            testID="Wyślij komentarz"
             style={{
               width: 48,
               height: 48,

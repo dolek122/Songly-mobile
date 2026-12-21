@@ -1,0 +1,55 @@
+# Muzyka: ręczny status „teraz gram”, wyczyszczenie i ekran „Znajomi teraz”.
+appId: ${APP_ID}
+tags:
+  - music
+env:
+  EMAIL: ${USER_EMAIL || 'user@songly.local'}
+  PASSWORD: ${USER_PASSWORD || 'Songly123!'}
+---
+- runFlow: common/login.yaml
+- tapOn: "Muzyka"
+- extendedWaitUntil:
+    visible:
+      id: "Wpisz ręcznie"
+    timeout: 15000
+
+# Ustawienie statusu
+- tapOn:
+    id: "Wpisz ręcznie"
+- tapOn:
+    id: "Tytuł utworu"
+- eraseText: 100
+- inputText: "So What"
+- tapOn:
+    id: "Wykonawca"
+- eraseText: 100
+- inputText: "Miles Davis"
+- hideKeyboard
+- tapOn:
+    id: "Ustaw"
+- extendedWaitUntil:
+    visible: "So What"
+    timeout: 10000
+- assertVisible: "Miles Davis"
+
+# Wyczyszczenie statusu
+- tapOn:
+    id: "Wpisz ręcznie"
+- tapOn:
+    id: "Wyczyść status"
+- extendedWaitUntil:
+    visible: "Nic teraz nie gra"
+    timeout: 10000
+
+# Znajomi teraz
+- scrollUntilVisible:
+    element:
+      id: "Znajomi teraz.*"
+- tapOn:
+    id: "Znajomi teraz.*"
+- extendedWaitUntil:
+    visible: "Znajomi teraz"
+    timeout: 15000
+- tapOn:
+    id: "Wróć"
+- assertVisible: "Nic teraz nie gra"

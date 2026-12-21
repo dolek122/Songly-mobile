@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -173,6 +173,10 @@ export function Avatar({
 
 type ButtonKind = 'primary' | 'secondary' | 'text' | 'danger' | 'dangerText';
 
+// testID = etykieta dostępności: testy Maestro (.maestro/) wybierają elementy przez `id:` tak samo na Androidzie,
+// iOS i w przeglądarce (tam Maestro bierze id z aria-label). Pola tekstowe mają też unikalny nativeID (w przeglądarce
+// atrybut id): Maestro web szuka aktywnego pola po XPath, a bez id wszystkie pola RN-web mają te same klasy CSS
+// i tekst trafiałby zawsze do pierwszego pola na stronie.
 export function Button({
   label,
   onPress,
@@ -210,6 +214,7 @@ export function Button({
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      testID={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!inactive, busy: !!busy }}
       style={({ pressed }) => [
         {
@@ -258,6 +263,7 @@ export function IconButton({
       hitSlop={4}
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={label}
       style={({ pressed }) => ({
         width: 48,
         height: 48,
@@ -285,6 +291,7 @@ export function Fab({ icon, label, onPress }: { icon: IconName; label: string; o
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
+      testID={label}
       style={({ pressed }) => [
         teardrop(56),
         {
@@ -314,6 +321,7 @@ export function TextField({
   ref,
   ...input
 }: TextInputProps & { label: string; error?: string | null; helper?: string | null; ref?: Ref<TextInputInstance> }) {
+  const nativeID = useId();
   return (
     <View style={[{ width: '100%', gap: spacing.xs }, style as StyleProp<ViewStyle>]}>
       <T variant="bodySmall" color={error ? colors.error : colors.textSecondary}>
@@ -325,6 +333,8 @@ export function TextField({
         selectionColor={colors.green}
         cursorColor={colors.green}
         accessibilityLabel={label}
+        testID={label}
+        nativeID={nativeID}
         {...input}
         editable={input.editable ?? true}
         style={[
@@ -523,6 +533,7 @@ export function NavigationRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      testID={title}
       style={({ pressed }) => [
         { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm },
         pressed && { backgroundColor: colors.surfaceLow },

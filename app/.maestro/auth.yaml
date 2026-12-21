@@ -1,0 +1,57 @@
+# Logowanie złym hasłem, walidacja rejestracji i założenie konta (do ekranu potwierdzenia adresu).
+appId: ${APP_ID}
+tags:
+  - auth
+env:
+  EMAIL: ${USER_EMAIL || 'user@songly.local'}
+---
+- runFlow: common/start.yaml
+
+# Złe hasło
+- tapOn:
+    id: "E-mail"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "Hasło"
+- inputText: "zle-haslo-123"
+- hideKeyboard
+- tapOn:
+    id: "Zaloguj się"
+- extendedWaitUntil:
+    visible: "Nieprawidłowy e-mail lub hasło"
+    timeout: 15000
+
+# Rejestracja: walidacja
+- tapOn:
+    id: "Nie masz konta\\? Zarejestruj się"
+- extendedWaitUntil:
+    visible:
+      id: "Powtórz hasło"
+    timeout: 15000
+- evalScript: ${output.email = 'maestro' + Date.now() + '@example.com'}
+- tapOn:
+    id: "E-mail"
+- inputText: ${output.email}
+- tapOn:
+    id: "Hasło"
+- inputText: "krotkie"
+- assertVisible: "Hasło musi mieć co najmniej 8 znaków"
+- eraseText: 20
+- inputText: "haslo12345"
+- tapOn:
+    id: "Powtórz hasło"
+- inputText: "haslo54321"
+- assertVisible: "Hasła nie są takie same"
+- eraseText: 20
+- inputText: "haslo12345"
+- hideKeyboard
+- assertNotVisible: "Hasła nie są takie same"
+
+# Rejestracja: konto założone, aplikacja czeka na potwierdzenie adresu z maila
+- tapOn:
+    id: "Załóż konto"
+- extendedWaitUntil:
+    visible: "Sprawdź skrzynkę"
+    timeout: 15000
+- assertVisible:
+    id: "Link z maila"

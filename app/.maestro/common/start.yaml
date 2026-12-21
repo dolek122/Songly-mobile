@@ -1,0 +1,19 @@
+# Czysty start: aplikacja bez danych, na ekranie logowania.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      text: "Zaloguj się|Główna"
+    timeout: 60000
+# iOS: clearState nie czyści pęku kluczy, więc sesja z poprzedniego testu może przetrwać.
+- runFlow:
+    when:
+      notVisible:
+        id: "E-mail"
+    file: logout.yaml
+- extendedWaitUntil:
+    visible:
+      id: "E-mail"
+    timeout: 30000

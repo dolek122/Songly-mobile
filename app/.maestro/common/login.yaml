@@ -1,0 +1,28 @@
+# Czysty start aplikacji i logowanie. Parametry: EMAIL, PASSWORD.
+appId: ${APP_ID}
+---
+- runFlow: start.yaml
+- tapOn:
+    id: "E-mail"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "Hasło"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "Zaloguj się"
+# Konto bez wybranych gatunków trafia najpierw na onboarding.
+- extendedWaitUntil:
+    visible:
+      text: "Główna|Pomiń"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "Pomiń"
+    commands:
+      - tapOn:
+          id: "Pomiń"
+- extendedWaitUntil:
+    visible: "Główna"
+    timeout: 30000

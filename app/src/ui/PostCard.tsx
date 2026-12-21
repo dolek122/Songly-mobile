@@ -125,6 +125,7 @@ function PostAction({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={state ? `${label}, ${state}` : label}
+      testID={label}
       hitSlop={6}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.xs, minHeight: 44, opacity: pressed ? 0.6 : 1 })}
     >
