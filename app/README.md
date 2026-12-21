@@ -109,3 +109,24 @@ Bez nich wydanie dostaje klucz debug (Gradle ostrzega), którego Google Play nie
 ```
 npx expo prebuild -p android && cd android && ./gradlew bundleRelease
 ```
+
+### iOS (bez Maca)
+
+Build iOS robi EAS na swoich maszynach z macOS — wystarczy Windows/Linux i płatne konto
+[Apple Developer Program](https://developer.apple.com/programs/). Przy pierwszym buildzie EAS loguje się
+na konto Apple i sam tworzy certyfikat dystrybucji, profil i identyfikator `com.songly.app`.
+
+```
+npx eas-cli device:create                      # raz na urządzenie: rejestracja iPhone'a do buildów testowych
+npx eas-cli build -p ios --profile preview     # build ad hoc, instalacja z linku/QR na zarejestrowanych iPhone'ach
+npx eas-cli build -p ios --profile production  # build do App Store Connect
+npx eas-cli submit -p ios                      # wysyłka do TestFlight (przy pierwszym razie utworzy aplikację w ASC)
+```
+
+Każde wysłanie do TestFlight wymaga wyższego `ios.buildNumber` w `app.json` (przy tej samej `version`).
+`ios.config.usesNonExemptEncryption: false` — aplikacja używa tylko HTTPS, więc App Store Connect nie pyta
+o eksport szyfrowania przy każdym buildzie. Uprawnienia ograniczone do tego, czego aplikacja używa:
+biblioteka zdjęć tak; aparat, mikrofon i Face ID nie (wyłączone w pluginach `expo-image-picker` i `expo-secure-store`).
+
+Pushe na iOS są wyłączone (patrz „Push”) — jeśli EAS zapyta o klucz push (APNs), można pominąć.
+
