@@ -38,8 +38,20 @@ npm run ios
 npm start            # sam serwer Metro dla już zainstalowanego development builda
 ```
 
-Aplikacja używa natywnych modułów (SecureStore, powiadomienia, SSE), więc potrzebny jest development build
+Aplikacja używa natywnych modułów (SecureStore, powiadomienia), więc potrzebny jest development build
 (`expo run:*` albo EAS Build) — Expo Go nie obsłuży pushy.
+
+### W przeglądarce (tylko do szybkich testów)
+
+```
+npm run web          # http://localhost:8081
+```
+
+Wersja webowa służy do sprawdzania ekranów i przepływów bez emulatora — nie jest wydawana. Różnice: tokeny
+leżą w `localStorage` zamiast SecureStore, pushe są wyłączone, potwierdzenia to `window.confirm`. Backend nie
+ma skonfigurowanego CORS, więc przeglądarka musi mieć wyłączone sprawdzanie CORS (np. Chromium z
+`--disable-web-security` i osobnym `--user-data-dir`). Link z maila (weryfikacja, reset hasła) wklej w pole
+„Link z maila”.
 
 Adres API:
 

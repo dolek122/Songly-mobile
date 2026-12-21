@@ -7,7 +7,7 @@ import { useSession } from '../../session/SessionProvider';
 import { Button, T } from '../../ui/components';
 import { Dialog } from '../../ui/overlays';
 
-export const unstable_settings = { initialRouteName: '(tabs)' };
+export const unstable_settings = { anchor: '(tabs)' };
 
 export default function AppLayout() {
   const session = useSession();
