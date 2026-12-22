@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 
 import { api } from '../../../api/client';
@@ -46,6 +46,7 @@ export default function FriendsScreen() {
   const blocked = usePagedList(friendKeys.blocked, (p) => api.blockedUsers(p, PAGE_SIZE), (b: BlockedUser) => b.userId);
 
   const [query, setQuery] = useState('');
+  const searchInputId = useId();
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<UserSearchResult[]>([]);
   const [searched, setSearched] = useState(false);
@@ -167,6 +168,9 @@ export default function FriendsScreen() {
               }
             }}
             placeholder="Znajdź ludzi po nazwie"
+            accessibilityLabel="Znajdź ludzi po nazwie"
+            testID="Znajdź ludzi po nazwie"
+            nativeID={searchInputId}
             placeholderTextColor={colors.outline}
             selectionColor={colors.green}
             returnKeyType="search"

@@ -1,0 +1,21 @@
+# Panel administratora: sekcje i lista administratorów.
+appId: ${APP_ID}
+tags:
+  - admin
+env:
+  EMAIL: ${ADMIN_EMAIL || 'admin@songly.local'}
+  PASSWORD: ${ADMIN_PASSWORD || 'Songly123!'}
+---
+- runFlow: common/login.yaml
+- tapOn: "Profil"
+- tapOn:
+    id: "Panel administratora.*"
+- extendedWaitUntil:
+    visible: "Panel administratora"
+    timeout: 15000
+- assertVisible: "Zgłoszenia"
+- tapOn: "Zawieszenia"
+- tapOn: "Administratorzy"
+- extendedWaitUntil:
+    visible: ".*\\(Ty\\)"
+    timeout: 10000

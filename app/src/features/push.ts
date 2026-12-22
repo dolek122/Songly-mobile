@@ -21,22 +21,24 @@ if (NOTIFICATIONS_AVAILABLE) {
 }
 
 /**
- * Pushe z backendu idą przez FCM (PUSH_PROVIDER=fcm). Na Androidzie token FCM daje
- * getDevicePushTokenAsync — wymaga google-services.json (patrz README). iOS dostałby token APNs,
- * którego FCM nie przyjmie, więc tam pushe zostają wyłączone, jak w poprzedniej aplikacji.
+ * Backend wysyła pushe na Androida przez FCM, a na iOS prosto do APNs — dokładnie takie tokeny
+ * daje getDevicePushTokenAsync. Android wymaga google-services.json (patrz README).
  */
-const PUSH_SUPPORTED = Platform.OS === 'android';
+async function sendToken(token: Notifications.DevicePushToken) {
+  if (typeof token.data === 'string') await api.registerPushDevice(token.data, Platform.OS === 'ios' ? 'IOS' : 'ANDROID');
+}
 
 async function registerDevice() {
-  await Notifications.setNotificationChannelAsync('default', {
-    name: 'Powiadomienia',
-    description: 'Polubienia, komentarze, zaproszenia i decyzje moderacji',
-    importance: AndroidImportance.DEFAULT,
-  });
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', {
+      name: 'Powiadomienia',
+      description: 'Polubienia, komentarze, zaproszenia i decyzje moderacji',
+      importance: AndroidImportance.DEFAULT,
+    });
+  }
   const permission = await Notifications.getPermissionsAsync();
   if (!permission.granted && permission.canAskAgain) await Notifications.requestPermissionsAsync();
-  const token = await Notifications.getDevicePushTokenAsync();
-  if (typeof token.data === 'string') await api.registerPushDevice(token.data, 'ANDROID');
+  await sendToken(await Notifications.getDevicePushTokenAsync());
 }
 
 export function usePushNotifications() {
@@ -48,12 +50,10 @@ export function usePushNotifications() {
       open();
     }
     const responses = Notifications.addNotificationResponseReceivedListener(open);
-    if (!PUSH_SUPPORTED) return () => responses.remove();
-
-    // Bez skonfigurowanego Firebase rejestracja się nie uda — aplikacja działa wtedy bez pushy.
+    // Bez Firebase (Android) albo tokenu APNs (iOS) rejestracja się nie uda — aplikacja działa wtedy bez pushy.
     registerDevice().catch(() => undefined);
     const tokens = Notifications.addPushTokenListener((token) => {
-      if (typeof token.data === 'string') api.registerPushDevice(token.data, 'ANDROID').catch(() => undefined);
+      sendToken(token).catch(() => undefined);
     });
     return () => {
       responses.remove();

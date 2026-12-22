@@ -1,0 +1,44 @@
+# Społeczności: założenie, post w społeczności i lista członków.
+appId: ${APP_ID}
+tags:
+  - communities
+env:
+  EMAIL: ${USER_EMAIL || 'user@songly.local'}
+  PASSWORD: ${USER_PASSWORD || 'Songly123!'}
+---
+- runFlow: common/login.yaml
+- evalScript: "${output.name = 'Maestro Jazz ' + Date.now()}"
+- tapOn: "Społeczności"
+- tapOn:
+    id: "Nowa społeczność"
+- tapOn:
+    id: "Nazwa"
+- inputText: ${output.name}
+- tapOn:
+    id: "Opis \\(opcjonalny\\)"
+- inputText: "Społeczność z testów Maestro"
+- hideKeyboard
+- tapOn:
+    id: "Utwórz"
+
+# Ekran nowej społeczności
+- extendedWaitUntil:
+    visible: ${output.name}
+    timeout: 15000
+- assertVisible: "Jesteś właścicielem tej społeczności."
+- tapOn:
+    id: "Napisz post w społeczności"
+- tapOn:
+    id: "Co teraz słuchasz\\?"
+- inputText: "Pierwszy post w społeczności"
+- tapOn:
+    id: "Opublikuj"
+- extendedWaitUntil:
+    visible: "Pierwszy post w społeczności"
+    timeout: 15000
+
+# Członkowie: tylko właściciel
+- tapOn: "Członkowie \\(1\\)"
+- extendedWaitUntil:
+    visible: "Właściciel.*"
+    timeout: 10000

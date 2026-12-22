@@ -67,6 +67,34 @@ npm run lint
 npm test
 ```
 
+### Testy E2E (Maestro)
+
+Przepływy w `.maestro/` (każdy plik to osobny test, `common/` to wspólne kroki):
+
+| Plik | Co sprawdza |
+|---|---|
+| `auth.yaml` | złe hasło, walidacja rejestracji, założenie konta do ekranu „Sprawdź skrzynkę” |
+| `post.yaml` | nowy post, polubienie, komentarz, usunięcie posta |
+| `now_playing.yaml` | ręczny status „teraz gram”, wyczyszczenie, „Znajomi teraz” |
+| `profile.yaml` | edycja bio, wylogowanie |
+| `communities.yaml` | nowa społeczność, post w niej, lista członków |
+| `admin.yaml` | panel administratora (konto admina) |
+
+Wymagania: [Maestro CLI](https://docs.maestro.dev/getting-started/installing-maestro), emulator/symulator
+albo telefon z zainstalowanym buildem aplikacji i backend z profilem `local` (konta `user@songly.local`
+i `admin@songly.local`, hasło `Songly123!`). Build deweloperski na emulatorze Androida łączy się
+z `10.0.2.2:8080`, czyli z backendem na komputerze.
+
+```
+npm run e2e:android
+npm run e2e:ios
+maestro test -e APP_ID=com.songly.android .maestro/post.yaml     # jeden test
+```
+
+Inne konta: `-e USER_EMAIL=… -e USER_PASSWORD=… -e ADMIN_EMAIL=… -e ADMIN_PASSWORD=…`.
+Elementy są wybierane przez `id:` — komponenty (`Button`, `TextField`, `IconButton`…) ustawiają `testID`
+równe etykiecie dostępności, więc nowy przycisk ma od razu identyfikator do testów.
+
 Po zmianie API w backendzie odśwież kontrakt i uruchom testy (wyłapią brakujące pola i endpointy):
 
 ```
@@ -79,8 +107,18 @@ Android: połóż `google-services.json` z projektu Firebase obok `app.json` (al
 `GOOGLE_SERVICES_JSON`), a na backendzie ustaw `PUSH_PROVIDER=fcm` i `FCM_CREDENTIALS_JSON`. Backend wysyła
 wiadomości data-only; aplikacja pokazuje je przez `expo-notifications` i po dotknięciu otwiera listę powiadomień.
 
-iOS: backend rejestruje tylko tokeny FCM, a Expo daje na iOS token APNs — rejestracja pushy na iOS jest więc
-wyłączona do czasu dodania Firebase Messaging po stronie iOS. Powiadomienia w aplikacji działają normalnie.
+iOS: backend wysyła prosto do APNs, więc Firebase nie jest tu potrzebny. W
+[Apple Developer → Keys](https://developer.apple.com/account/resources/authkeys/list) utwórz klucz z usługą
+„Apple Push Notifications service (APNs)” i pobierz plik `.p8` (da się go pobrać tylko raz). Na backendzie ustaw:
+
+| Zmienna | Wartość |
+|---|---|
+| `APNS_PRIVATE_KEY` | cała treść pliku `.p8` |
+| `APNS_KEY_ID` | Key ID klucza |
+| `APNS_TEAM_ID` | Team ID konta (Membership details) |
+
+Dla `preview`, TestFlight i App Store to wszystko. Build deweloperski (`expo run:ios`) dostaje tokeny
+środowiska testowego Apple i wymaga na backendzie `APNS_BASE_URL=https://api.sandbox.push.apple.com`.
 
 ## Wydanie
 
@@ -128,5 +166,5 @@ Każde wysłanie do TestFlight wymaga wyższego `ios.buildNumber` w `app.json` (
 o eksport szyfrowania przy każdym buildzie. Uprawnienia ograniczone do tego, czego aplikacja używa:
 biblioteka zdjęć tak; aparat, mikrofon i Face ID nie (wyłączone w pluginach `expo-image-picker` i `expo-secure-store`).
 
-Pushe na iOS są wyłączone (patrz „Push”) — jeśli EAS zapyta o klucz push (APNs), można pominąć.
+Pushe na iOS nie potrzebują klucza w EAS, tylko na backendzie (patrz „Push”) — gdy EAS zapyta o klucz push (APNs), można pominąć.
 

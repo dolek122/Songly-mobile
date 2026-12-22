@@ -1,0 +1,63 @@
+# Post w feedzie: publikacja, polubienie, komentarz i usunięcie.
+appId: ${APP_ID}
+tags:
+  - feed
+env:
+  EMAIL: ${USER_EMAIL || 'user@songly.local'}
+  PASSWORD: ${USER_PASSWORD || 'Songly123!'}
+---
+- runFlow: common/login.yaml
+- evalScript: "${output.post = 'Maestro Kind of Blue ' + Date.now()}"
+
+# Nowy post
+- tapOn:
+    id: "Nowy post"
+- tapOn:
+    id: "Co teraz słuchasz\\?"
+- inputText: ${output.post}
+- tapOn:
+    id: "Opublikuj"
+- extendedWaitUntil:
+    visible: ${output.post}
+    timeout: 15000
+
+# Polubienie
+- tapOn:
+    id: "Polubienia: 0.*"
+    below: ${output.post}
+- extendedWaitUntil:
+    visible:
+      id: "Polubienia: 1.*"
+      below: ${output.post}
+    timeout: 10000
+
+# Komentarz
+- tapOn:
+    id: "Komentarze: 0.*"
+    below: ${output.post}
+- tapOn:
+    id: "Treść komentarza"
+- inputText: "Klasyk!"
+- tapOn:
+    id: "Wyślij komentarz"
+- extendedWaitUntil:
+    visible: "Klasyk!"
+    timeout: 10000
+- tapOn:
+    id: "Wróć"
+
+# Usunięcie posta (potwierdzenie to natywny Alert; w przeglądarce window.confirm blokuje Maestro web)
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    commands:
+      - tapOn:
+          id: "Więcej akcji posta"
+          above: ${output.post}
+      - tapOn: "Usuń"
+      - tapOn:
+          text: "Usuń"
+          below: "Usunąć post\\?"
+      - extendedWaitUntil:
+          notVisible: ${output.post}
+          timeout: 10000

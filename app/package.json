@@ -47,7 +47,9 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "contract:sync": "cp ../../Songly-backend/docs/api/openapi.json contract/openapi.json",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "e2e:android": "maestro test -e APP_ID=com.songly.android .maestro",
+    "e2e:ios": "maestro test -e APP_ID=com.songly.app .maestro"
   },
   "private": true,
   "jest": {

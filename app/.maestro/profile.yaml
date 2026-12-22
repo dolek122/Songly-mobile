@@ -1,0 +1,34 @@
+# Profil: edycja bio i wylogowanie.
+appId: ${APP_ID}
+tags:
+  - profile
+env:
+  EMAIL: ${USER_EMAIL || 'user@songly.local'}
+  PASSWORD: ${USER_PASSWORD || 'Songly123!'}
+---
+- runFlow: common/login.yaml
+- evalScript: "${output.bio = 'Jazz i ambient ' + Date.now()}"
+- tapOn: "Profil"
+- tapOn:
+    id: "Edytuj profil"
+- tapOn:
+    id: "Bio"
+- eraseText: 300
+- inputText: ${output.bio}
+- hideKeyboard
+- tapOn:
+    id: "Zapisz profil"
+- extendedWaitUntil:
+    visible: "Zapisano profil"
+    timeout: 10000
+- tapOn:
+    id: "Wróć"
+- extendedWaitUntil:
+    visible: ${output.bio}
+    timeout: 10000
+
+# Wylogowanie (potwierdzenie to natywny Alert; w przeglądarce window.confirm blokuje Maestro web)
+- runFlow:
+    when:
+      true: ${maestro.platform != 'web'}
+    file: common/logout.yaml
