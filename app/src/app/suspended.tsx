@@ -112,7 +112,7 @@ export default function SuspendedScreen() {
             />
           </>
         ) : suspension.appealStatus === 'PENDING' ? (
-          <T color={colors.green}>Odwołanie czeka na rozpatrzenie przez administrację.</T>
+          <T color={colors.accent}>Odwołanie czeka na rozpatrzenie przez administrację.</T>
         ) : (
           <T color={colors.error}>Administracja odrzuciła odwołanie.</T>
         )}

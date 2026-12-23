@@ -14,10 +14,12 @@ jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-router', () => ({
-  DarkTheme: { colors: {}, fonts: {} },
+  DefaultTheme: { colors: {}, fonts: {} },
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: 'ola' }),
   useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
+  useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 jest.mock('../../session/storage', () => ({ onboardingStore: { markDone: jest.fn(async () => undefined) } }));
 jest.mock('../../session/SessionProvider', () => ({

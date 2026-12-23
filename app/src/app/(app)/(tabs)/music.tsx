@@ -1,19 +1,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Switch, View, type ImageStyle } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../../api/client';
 import { errorMessage, hasErrorCode, isApiError } from '../../../api/errors';
 import { providerLabel, type NowPlayingStatus } from '../../../api/models';
+import { useCoverPalette } from '../../../features/useCoverPalette';
+import { withAlpha, type CoverPalette } from '../../../lib/coverColors';
 import type { SpotifyConnectResult } from '../../../lib/links';
 import { relativeTime } from '../../../lib/relativeTime';
 import { pendingLinks, usePendingLinks } from '../../../session/pendingLinks';
-import { Button, Card, EmptyState, Header, Icon, Loader, NavigationRow, Row, SonglyMark, T, TextField, teardrop } from '../../../ui/components';
+import { Button, EmptyState, Header, Loader, NavigationRow, Row, T, TextField } from '../../../ui/components';
+import { wavesCover } from '../../../ui/Cover';
 import { Dialog, useToast } from '../../../ui/overlays';
-import { colors, radius, spacing } from '../../../ui/theme';
+import { tabBarStyle } from '../../../ui/tabBar';
+import { colors, spacing } from '../../../ui/theme';
 
 const SPOTIFY_REDIRECT = 'songly://now-playing/spotify';
 
@@ -60,6 +66,22 @@ export default function MusicScreen() {
   const query = useQuery({ queryKey: ['now-playing', 'me'], queryFn: readStatus });
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const status = query.data?.status ?? null;
+  const palette = useCoverPalette(status?.imageUrl);
+  const focused = useIsFocused();
+  const navigation = useNavigation();
+  const { bottom: bottomInset } = useSafeAreaInsets();
+
+  // Dolny pasek przyjmuje kolory okładki razem z ekranem.
+  const loaded = query.data != null;
+  useEffect(() => {
+    if (!loaded) return;
+    navigation.setOptions({
+      tabBarActiveTintColor: palette.accent,
+      tabBarInactiveTintColor: palette.muted,
+      tabBarStyle: tabBarStyle(bottomInset, palette.bar, palette.bar),
+    });
+  }, [bottomInset, loaded, navigation, palette]);
 
   useEffect(() => {
     if (query.data?.notice) toast(query.data.notice);
@@ -183,34 +205,68 @@ export default function MusicScreen() {
     );
   }
 
-  const { status, shareWithFriends, spotifyConnected } = query.data;
+  const { shareWithFriends, spotifyConnected } = query.data;
 
   return (
-    <View style={{ flex: 1 }}>
-      {header}
+    <View style={{ flex: 1, backgroundColor: palette.ground }}>
+      {focused ? <StatusBar style={status?.imageUrl ? 'light' : 'dark'} /> : null}
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl }}
+        contentContainerStyle={{ paddingBottom: spacing.xxl }}
         refreshControl={
-          <RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.green} colors={[colors.green]} />
+          <RefreshControl
+            refreshing={query.isRefetching}
+            onRefresh={() => void query.refetch()}
+            tintColor={palette.text}
+            colors={[colors.accent]}
+          />
         }
       >
-        <NowPlayingHero status={status} spotifyConnected={spotifyConnected} />
+        <Hero status={status} spotifyConnected={spotifyConnected} palette={palette} />
+        <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.lg }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {spotifyConnected ? null : (
+              <Button
+                icon="link"
+                label="Połącz Spotify"
+                busy={busy}
+                onPress={connectSpotify}
+                tone={{ background: palette.accent, foreground: palette.onAccent }}
+                style={ACTION}
+              />
+            )}
+            <Button
+              icon="edit"
+              label="Wpisz ręcznie"
+              disabled={busy}
+              onPress={() => setEditing(true)}
+              tone={
+                spotifyConnected
+                  ? { background: palette.accent, foreground: palette.onAccent }
+                  : { background: palette.panel, foreground: palette.text }
+              }
+              style={ACTION}
+            />
+            {spotifyConnected ? (
+              <Button
+                icon="link-off"
+                label="Rozłącz Spotify"
+                disabled={busy}
+                onPress={() => run('Odłączono Spotify', 'odłączyć Spotify', () => api.disconnectSpotify())}
+                tone={{ background: palette.panel, foreground: palette.text }}
+                style={ACTION}
+              />
+            ) : null}
+          </View>
+          <T variant="bodySmall" color={palette.muted}>
+            Bez Spotify? Wpisz utwór ręcznie — zadziała z Apple Music, YouTube Music, Tidal i każdym innym serwisem.
+          </T>
 
-        {spotifyConnected ? (
-          <Button kind="secondary" icon="link-off" label="Rozłącz Spotify" disabled={busy} onPress={() => run('Odłączono Spotify', 'odłączyć Spotify', () => api.disconnectSpotify())} />
-        ) : (
-          <Button icon="link" label="Połącz Spotify" busy={busy} onPress={connectSpotify} />
-        )}
-        <Button kind="secondary" icon="edit" label="Wpisz ręcznie" disabled={busy} onPress={() => setEditing(true)} />
-        <T variant="bodySmall" color={colors.textSecondary}>
-          Bez Spotify? Wpisz utwór ręcznie — zadziała z Apple Music, YouTube Music, Tidal i każdym innym serwisem.
-        </T>
-
-        <Card style={{ paddingVertical: spacing.sm }}>
-          <Row style={{ alignItems: 'center' }}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <T variant="titleMedium">Pokazuj status znajomym</T>
-              <T variant="bodySmall" color={colors.textSecondary}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <T variant="titleMedium" color={palette.text}>
+                Pokazuj status znajomym
+              </T>
+              <T variant="bodySmall" color={palette.muted}>
                 Wyłączenie chowa Twój status wszędzie: na liście znajomych i w ich strumieniu na żywo.
               </T>
             </View>
@@ -218,19 +274,22 @@ export default function MusicScreen() {
               value={shareWithFriends}
               onValueChange={setShare}
               disabled={busy}
-              trackColor={{ true: colors.green, false: colors.surfaceVariant }}
-              thumbColor={colors.text}
+              trackColor={{ true: palette.accent, false: palette.panel }}
+              thumbColor={colors.onAccent}
               accessibilityLabel="Pokazuj status znajomym"
             />
           </Row>
-        </Card>
 
-        <NavigationRow
-          icon="headphones"
-          title="Znajomi teraz"
-          subtitle="Zobacz na żywo, czego słuchają Twoi znajomi"
-          onPress={() => router.push('/friends-presence')}
-        />
+          <NavigationRow
+            icon="headphones"
+            title="Znajomi teraz"
+            subtitle="Zobacz na żywo, czego słuchają Twoi znajomi"
+            onPress={() => router.push('/friends-presence')}
+            tint={palette.text}
+            muted={palette.muted}
+            surface={palette.panel}
+          />
+        </View>
       </ScrollView>
 
       {editing ? (
@@ -251,76 +310,76 @@ export default function MusicScreen() {
   );
 }
 
-function NowPlayingHero({ status, spotifyConnected }: { status: NowPlayingStatus | null; spotifyConnected: boolean }) {
+/** Dwa przyciski obok siebie; na wąskim ekranie albo przy dużej czcionce przechodzą do nowego wiersza. */
+const ACTION = { flexGrow: 1, flexBasis: 150, paddingHorizontal: spacing.md } as const;
+
+function Hero({
+  status,
+  spotifyConnected,
+  palette,
+}: {
+  status: NowPlayingStatus | null;
+  spotifyConnected: boolean;
+  palette: CoverPalette;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const height = Math.min(width * 0.95, 440);
+  const imageUrl = status?.imageUrl;
   return (
-    <View
-      style={{
-        borderRadius: radius.lg,
-        overflow: 'hidden',
-        backgroundColor: colors.surfaceCard,
-        backgroundImage: `linear-gradient(180deg, ${colors.greenContainer} 0%, transparent 100%)`,
-        paddingHorizontal: spacing.xl,
-        paddingVertical: spacing.xl,
-        alignItems: 'center',
-      }}
-    >
-      <Cover imageUrl={status?.imageUrl} playing={status != null} />
-      <T variant="labelSmall" color={colors.textSecondary} style={{ marginTop: spacing.xl, letterSpacing: 1 }}>
-        TERAZ GRAM
-      </T>
-      {status == null ? (
-        <>
-          <T variant="headlineSmall" accessibilityRole="header" style={{ marginTop: spacing.xs }}>
-            Nic teraz nie gra
+    <View>
+      <View style={{ height }}>
+        <Image source={imageUrl ? { uri: imageUrl } : wavesCover} style={{ width: '100%', height }} contentFit="cover" transition={150} accessible={false} />
+        {imageUrl ? (
+          // Zdjęcie bywa dowolne: przyciemnienie u góry chroni tytuł, a u dołu łączy okładkę z tłem.
+          <View
+            pointerEvents="none"
+            style={{
+              ...StyleSheet.absoluteFill,
+              backgroundImage: `linear-gradient(180deg, ${withAlpha(palette.ground, 0.85)} 0%, ${withAlpha(palette.ground, 0)} 35%, ${withAlpha(palette.ground, 0)} 65%, ${palette.ground} 100%)`,
+            }}
+          />
+        ) : null}
+        <T
+          variant="headlineSmall"
+          accessibilityRole="header"
+          color={imageUrl ? palette.text : colors.text}
+          style={{ position: 'absolute', left: spacing.lg, top: insets.top + spacing.md }}
+        >
+          Muzyka
+        </T>
+      </View>
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.xs }}>
+        <T variant="headlineLarge" accessibilityRole="header" color={palette.text} numberOfLines={3}>
+          {status ? status.title : 'Nic teraz nie gra'}
+        </T>
+        {status?.artist ? (
+          <T variant="bodyLarge" color={palette.text} numberOfLines={1}>
+            {status.artist}
           </T>
-          <T color={colors.textSecondary} style={{ textAlign: 'center', marginTop: spacing.xs }}>
+        ) : null}
+        {status ? (
+          <T variant="bodySmall" color={palette.muted}>
+            {playbackLine(status)}
+          </T>
+        ) : (
+          <T color={palette.muted}>
             {spotifyConnected ? 'Włącz coś w Spotify' : 'Połącz Spotify'} albo wpisz utwór ręcznie — znajomi zobaczą, czego słuchasz.
           </T>
-        </>
-      ) : (
-        <>
-          <T variant="headlineSmall" accessibilityRole="header" numberOfLines={2} style={{ textAlign: 'center', marginTop: spacing.xs }}>
-            {status.title}
-          </T>
-          {status.artist ? (
-            <T variant="titleMedium" color={colors.textSecondary} numberOfLines={1}>
-              {status.artist}
-            </T>
-          ) : null}
-          <PlaybackLine status={status} />
-        </>
-      )}
+        )}
+      </View>
     </View>
   );
 }
 
-function PlaybackLine({ status }: { status: NowPlayingStatus }) {
-  const color = status.playing ? colors.green : colors.textSecondary;
-  const parts = [
+const playbackLine = (status: NowPlayingStatus) =>
+  [
     status.playing ? 'odtwarzane' : 'wstrzymane',
     providerLabel(status.provider),
     status.fetchedAt ? `zaktualizowano ${relativeTime(status.fetchedAt)}` : null,
-  ].filter(Boolean);
-  return (
-    <Row gap={6} style={{ alignItems: 'center', marginTop: spacing.sm }}>
-      {status.playing ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green }} /> : null}
-      <T variant="labelSmall" color={color} style={{ textAlign: 'center' }}>
-        {parts.join(' · ')}
-      </T>
-    </Row>
-  );
-}
-
-function Cover({ imageUrl, playing }: { imageUrl?: string | null; playing: boolean }) {
-  if (imageUrl) {
-    return <Image source={imageUrl} contentFit="cover" style={[teardrop(168) as ImageStyle, { backgroundColor: colors.surfaceVariant }]} />;
-  }
-  return (
-    <View style={[teardrop(168), { backgroundColor: colors.surfaceVariant, alignItems: 'center', justifyContent: 'center' }]}>
-      {playing ? <SonglyMark size={64} /> : <Icon name="music-off" size={56} color={colors.textSecondary} />}
-    </View>
-  );
-}
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 function ManualStatusDialog({
   visible,

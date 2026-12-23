@@ -172,7 +172,7 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
       {!isSelf && !data.blocked ? (
         <Row style={{ alignItems: 'center', flexWrap: 'wrap' }}>
           {data.friendship === 'FRIENDS' || data.friendship === 'REQUEST_SENT' ? (
-            <T color={colors.green}>{data.friendship === 'FRIENDS' ? 'Jesteście znajomymi' : 'Zaproszenie wysłane'}</T>
+            <T color={colors.accent}>{data.friendship === 'FRIENDS' ? 'Jesteście znajomymi' : 'Zaproszenie wysłane'}</T>
           ) : (
             <Button
               icon="person-add"

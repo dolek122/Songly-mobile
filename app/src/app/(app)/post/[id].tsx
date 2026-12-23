@@ -33,7 +33,7 @@ export default function PostDetailScreen() {
     body = (
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
         <PostItem post={p} currentUserId={me} onReport={setReporting} onDeleted={() => router.back()} />
-        {reportedNotice ? <T color={colors.green}>{reportedNotice}</T> : null}
+        {reportedNotice ? <T color={colors.accent}>{reportedNotice}</T> : null}
         <Button
           kind="secondary"
           label={`Pokaż komentarze (${p.commentCount})`}

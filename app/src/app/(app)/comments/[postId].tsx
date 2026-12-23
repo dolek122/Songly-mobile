@@ -13,7 +13,7 @@ import { postKeys, usePostActions } from '../../../features/posts';
 import { ReportDialog, reportThanks, type ReportTarget } from '../../../features/ReportDialog';
 import { Avatar, Button, Centered, Divider, ErrorText, Header, Icon, KeyboardAware, ListFooter, Loader, Row, T } from '../../../ui/components';
 import { confirm } from '../../../ui/overlays';
-import { colors, spacing } from '../../../ui/theme';
+import { colors, fonts, spacing } from '../../../ui/theme';
 
 const MAX_COMMENT_LENGTH = 500;
 
@@ -122,7 +122,7 @@ export default function CommentsScreen() {
           onEndReached={list.loadMore}
           ListHeaderComponent={
             <View style={{ gap: spacing.sm }}>
-              {notice ? <T color={colors.green} accessibilityLiveRegion="polite">{notice}</T> : null}
+              {notice ? <T color={colors.accent} accessibilityLiveRegion="polite">{notice}</T> : null}
               {actionError ? <ErrorText>{actionError}</ErrorText> : null}
             </View>
           }
@@ -178,6 +178,7 @@ export default function CommentsScreen() {
               paddingVertical: spacing.md,
               color: colors.text,
               fontSize: 16,
+              fontFamily: fonts.regular,
             }}
           />
           <Pressable
@@ -190,12 +191,12 @@ export default function CommentsScreen() {
               width: 48,
               height: 48,
               borderRadius: 24,
-              backgroundColor: canSubmit ? colors.green : colors.surfaceHigh,
+              backgroundColor: canSubmit ? colors.accent : colors.surfaceHigh,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            {submitting ? <Loader size="small" /> : <Icon name="send" color={canSubmit ? colors.onGreen : colors.textSecondary} />}
+            {submitting ? <Loader size="small" /> : <Icon name="send" color={canSubmit ? colors.onAccent : colors.textSecondary} />}
           </Pressable>
         </Row>
       </View>
