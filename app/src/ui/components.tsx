@@ -404,6 +404,33 @@ export function ToggleRow({
   );
 }
 
+export function CheckRow({
+  label,
+  value,
+  onValueChange,
+  disabled,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={() => onValueChange(!value)}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      testID={label}
+      style={{ alignSelf: 'stretch', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+    >
+      <Icon name={value ? 'check-box' : 'check-box-outline-blank'} color={value ? colors.accent : colors.textSecondary} />
+      <T style={{ flex: 1 }}>{label}</T>
+    </Pressable>
+  );
+}
+
 // --- układ ---
 
 export function KeyboardAware({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {

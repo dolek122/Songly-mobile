@@ -6,6 +6,7 @@ import { errorMessage } from '../../../api/errors';
 import type { NowPlayingStatus } from '../../../api/models';
 import { useMe, useMyGenres } from '../../../features/common';
 import { useMyNowPlaying } from '../../../features/nowPlaying';
+import { useLegalPages } from '../../../features/legal';
 import { isDefaultDisplayName } from '../../../features/profile';
 import { useSession } from '../../../session/SessionProvider';
 import { Button, Card, Header, Icon, Loader, NavigationRow, onTint, Row, SectionTitle, T, Tags } from '../../../ui/components';
@@ -17,6 +18,7 @@ import { colors, radius, spacing } from '../../../ui/theme';
 export default function ProfileHubScreen() {
   const me = useMe();
   const { gate, signOut } = useSession();
+  const legal = useLegalPages();
   const profile = me.data;
   const genres = useMyGenres();
   const nowPlaying = useMyNowPlaying();
@@ -83,6 +85,8 @@ export default function ProfileHubScreen() {
             onPress={() => router.push('/admin')}
           />
         ) : null}
+        <NavigationRow icon="description" title="Regulamin" onPress={legal.openTerms} />
+        <NavigationRow icon="privacy-tip" title="Polityka prywatności" onPress={legal.openPrivacy} />
         <NavigationRow icon="logout" title="Wyloguj się" onPress={logout} tint={colors.error} chevron={false} />
       </ScrollView>
     </View>

@@ -1,14 +1,21 @@
 package com.songly.android.auth
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -16,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.songly.android.ui.announcedWhenChanged
 import com.songly.android.ui.CenteredScrollColumn
+import com.songly.android.ui.rememberPageOpener
 
 @Composable
 fun RegisterScreen(
@@ -75,6 +85,7 @@ fun RegisterScreen(
 	}
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColumnScope.RegistrationForm(state: RegisterUiState, viewModel: RegisterViewModel) {
 	Text(
@@ -137,6 +148,34 @@ private fun ColumnScope.RegistrationForm(state: RegisterUiState, viewModel: Regi
 		keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
 		modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
 	)
+
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(top = 12.dp)
+			.heightIn(min = 48.dp)
+			.toggleable(
+				value = state.termsAccepted,
+				enabled = !state.isSubmitting,
+				role = Role.Checkbox,
+				onValueChange = viewModel::onTermsAcceptedChange,
+			),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		Checkbox(checked = state.termsAccepted, onCheckedChange = null, enabled = !state.isSubmitting)
+		Text(
+			text = "Mam co najmniej 16 lat i akceptuję regulamin",
+			style = MaterialTheme.typography.bodyMedium,
+			modifier = Modifier.weight(1f),
+		)
+	}
+
+	val openPage = rememberPageOpener()
+	FlowRow(modifier = Modifier.fillMaxWidth()) {
+		TextButton(onClick = { openPage(viewModel.termsUrl) }) { Text("Regulamin") }
+		TextButton(onClick = { openPage(viewModel.privacyUrl) }) { Text("Polityka prywatności") }
+	}
 
 	SubmitButton(
 		label = "Załóż konto",
