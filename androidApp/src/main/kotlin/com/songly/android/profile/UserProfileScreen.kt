@@ -207,7 +207,13 @@ private fun ProfileContent(
 				)
 			} else {
 				Button(onClick = onInvite, enabled = !state.isInviting) {
-					Text(if (state.isInviting) "Wysyłanie…" else "Wyślij zaproszenie")
+					Text(
+						when {
+							state.isInviting -> "Wysyłanie…"
+							state.inviteReceived -> "Przyjmij zaproszenie"
+							else -> "Wyślij zaproszenie"
+						},
+					)
 				}
 				if (state.inviteMessage != null) {
 					Text(

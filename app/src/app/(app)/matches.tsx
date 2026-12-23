@@ -1,12 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { errorMessage } from '../../api/errors';
 import { matchConfidenceLevel, matchScorePercent, type Match, type MatchConfidence } from '../../api/models';
-import { usePagedList } from '../../features/common';
+import { useGenres, usePagedList } from '../../features/common';
 import { Avatar, Button, Card, Centered, EmptyState, Header, ListFooter, Row, T } from '../../ui/components';
 import { useToast } from '../../ui/overlays';
 import { colors, radius, spacing } from '../../ui/theme';
@@ -22,11 +21,8 @@ export default function MatchesScreen() {
   const list = usePagedList(['matches'], (p) => api.matches(p, 20), (m: Match) => m.userId, {
     errorAction: 'Nie udało się wczytać dopasowań',
   });
-  const genres = useQuery({
-    queryKey: ['genres'],
-    queryFn: async () => new Map((await api.genres(0, 100)).content.map((g) => [g.id, g.name])),
-    staleTime: 60 * 60_000,
-  });
+  const genres = useGenres();
+  const genreNames = useMemo(() => new Map(genres.data?.map((g) => [g.id, g.name])), [genres.data]);
   const [invited, setInvited] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
 
@@ -74,7 +70,7 @@ export default function MatchesScreen() {
         renderItem={({ item }) => (
           <MatchCard
             match={item}
-            genreNames={item.sharedGenreIds.map((id) => genres.data?.get(id)).filter((n): n is string => !!n)}
+            genreNames={item.sharedGenreIds.map((id) => genreNames.get(id)).filter((n): n is string => !!n)}
             invited={invited.has(item.userId)}
             disabled={busy}
             onInvite={() => invite(item.userId)}

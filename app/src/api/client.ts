@@ -17,6 +17,7 @@ import type {
   FriendNowPlaying,
   FriendRequest,
   FriendRequestDirection,
+  FriendshipStatusResponse,
   Genre,
   MailPreferences,
   ManualNowPlayingRequest,
@@ -276,6 +277,10 @@ export class SonglyApi {
 
   unblockUser(userId: string) {
     return this.http.send('DELETE', `/api/v1/blocks/${userId}`);
+  }
+
+  async friendshipStatus(userId: string) {
+    return (await this.http.request<FriendshipStatusResponse>('GET', `/api/v1/friends/${userId}`)).status;
   }
 
   async isBlocking(userId: string) {

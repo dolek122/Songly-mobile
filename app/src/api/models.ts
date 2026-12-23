@@ -191,6 +191,8 @@ export type FriendRequest = {
 };
 
 export type SendFriendRequestRequest = { addresseeId: string };
+export type FriendshipStatus = 'NONE' | 'FRIENDS' | 'REQUEST_SENT' | 'REQUEST_RECEIVED';
+export type FriendshipStatusResponse = { status: FriendshipStatus };
 export type BlockStatus = { blocked: boolean };
 export type BlockedUser = { userId: string; displayName: string; blockedAt: string };
 
@@ -337,5 +339,5 @@ export type FriendNowPlaying = {
   status?: NowPlayingStatus | null;
 };
 
-export type NowPlayingSettings = { shareWithFriends: boolean };
-export type UpdateNowPlayingSettingsRequest = NowPlayingSettings;
+export type NowPlayingSettings = { shareWithFriends: boolean; spotifyConnected: boolean };
+export type UpdateNowPlayingSettingsRequest = { shareWithFriends: boolean };

@@ -8,6 +8,7 @@ import io.ktor.http.HttpStatusCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +67,28 @@ class NowPlayingViewModelTest {
 		assertFalse(viewModel.uiState.isLoading)
 		assertNull(viewModel.uiState.errorMessage)
 		assertNull(viewModel.uiState.status)
+	}
+
+	@Test
+	fun connectedSpotifyCanBeDisconnectedWhenNothingIsPlaying() {
+		val backend = backend().apply {
+			on("/api/v1/now-playing/me", HttpStatusCode.NoContent) { "" }
+			on("/api/v1/now-playing/settings") { index ->
+				"""{"shareWithFriends":true,"spotifyConnected":${index == 0}}"""
+			}
+			on(HttpMethod.Delete, "/api/v1/now-playing/spotify", HttpStatusCode.NoContent) { "" }
+		}
+		val viewModel = NowPlayingViewModel(backend.client())
+
+		viewModel.load()
+		awaitIdle(viewModel)
+		assertNull(viewModel.uiState.status)
+		assertTrue(viewModel.uiState.spotifyConnected)
+
+		viewModel.disconnectSpotify()
+		awaitIdle(viewModel)
+		assertEquals(1, backend.callCount(HttpMethod.Delete, "/api/v1/now-playing/spotify"))
+		assertFalse(viewModel.uiState.spotifyConnected)
 	}
 
 	@Test

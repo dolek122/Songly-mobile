@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { api } from '../../../api/client';
 import { errorMessage, isApiError } from '../../../api/errors';
-import type { PublicProfile } from '../../../api/models';
+import type { FriendshipStatus, PublicProfile } from '../../../api/models';
 import { REFETCH_ON_OPEN, useMyUserId } from '../../../features/common';
 import { PostList } from '../../../features/PostList';
 import { postKeys } from '../../../features/posts';
@@ -26,7 +26,7 @@ import {
 import { Dialog } from '../../../ui/overlays';
 import { colors, spacing } from '../../../ui/theme';
 
-type ProfileData = { profile: PublicProfile; blocked: boolean };
+type ProfileData = { profile: PublicProfile; blocked: boolean; friendship: FriendshipStatus };
 
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,8 +37,12 @@ export default function UserProfileScreen() {
     queryKey: ['profile', id],
     queryFn: async (): Promise<ProfileData> => {
       const profile = await api.profile(id);
-      const blocked = (await api.currentUserId().catch(() => null)) === id ? false : await api.isBlocking(id).catch(() => false);
-      return { profile, blocked };
+      if ((await api.currentUserId().catch(() => null)) === id) return { profile, blocked: false, friendship: 'NONE' };
+      const [blocked, friendship] = await Promise.all([
+        api.isBlocking(id).catch(() => false),
+        api.friendshipStatus(id).catch((): FriendshipStatus => 'NONE'),
+      ]);
+      return { profile, blocked, friendship };
     },
     ...REFETCH_ON_OPEN,
   });
@@ -90,30 +94,32 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
   const queryClient = useQueryClient();
   const { profile } = data;
   const [inviting, setInviting] = useState(false);
-  const [inviteSent, setInviteSent] = useState(false);
-  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [blockDialog, setBlockDialog] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [blockMessage, setBlockMessage] = useState<string | null>(null);
 
+  const update = (change: Partial<ProfileData>) =>
+    queryClient.setQueryData<ProfileData>(['profile', profile.userId], (d) => (d ? { ...d, ...change } : d));
+
   const setBlocked = (blocked: boolean) => {
-    queryClient.setQueryData<ProfileData>(['profile', profile.userId], (d) => (d ? { ...d, blocked } : d));
-    void queryClient.invalidateQueries({ queryKey: ['friends'] });
-    void queryClient.invalidateQueries({ queryKey: ['blocked'] });
-    void queryClient.invalidateQueries({ queryKey: postKeys.feed });
+    queryClient.removeQueries({ queryKey: postKeys.byAuthor(profile.userId) });
+    update({ blocked, friendship: 'NONE' });
+    for (const queryKey of [['friends'], ['blocked'], ['matches'], ['posts'], ['comments'], postKeys.feed]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
   };
 
   const invite = async () => {
-    if (inviting || inviteSent) return;
+    if (inviting) return;
     setInviting(true);
-    setInviteMessage(null);
+    setInviteError(null);
     try {
       const request = await api.sendFriendRequest(profile.userId);
-      setInviteSent(true);
-      setInviteMessage(request.status === 'ACCEPTED' ? 'Jesteście znajomymi' : 'Zaproszenie wysłane');
+      update({ friendship: request.status === 'ACCEPTED' ? 'FRIENDS' : 'REQUEST_SENT' });
       void queryClient.invalidateQueries({ queryKey: ['friends'] });
     } catch (e) {
-      setInviteMessage(errorMessage(e, 'Nie udało się wysłać zaproszenia'));
+      setInviteError(errorMessage(e, 'Nie udało się wysłać zaproszenia'));
     } finally {
       setInviting(false);
     }
@@ -125,8 +131,7 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
     try {
       await api.blockUser(profile.userId);
       setBlocked(true);
-      setInviteSent(false);
-      setInviteMessage(null);
+      setInviteError(null);
       setBlockMessage('Zablokowano. Nie zobaczycie nawzajem swoich postów i nie możecie się zaczepiać.');
     } catch (e) {
       setBlockMessage(errorMessage(e, 'Nie udało się zablokować'));
@@ -166,14 +171,19 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
 
       {!isSelf && !data.blocked ? (
         <Row style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          {inviteSent ? (
-            <T color={colors.accent}>{inviteMessage ?? 'Zaproszenie wysłane'}</T>
+          {data.friendship === 'FRIENDS' || data.friendship === 'REQUEST_SENT' ? (
+            <T color={colors.accent}>{data.friendship === 'FRIENDS' ? 'Jesteście znajomymi' : 'Zaproszenie wysłane'}</T>
           ) : (
-            <Button icon="person-add" label={inviting ? 'Wysyłanie…' : 'Wyślij zaproszenie'} busy={inviting} onPress={invite} />
+            <Button
+              icon="person-add"
+              label={inviting ? 'Wysyłanie…' : data.friendship === 'REQUEST_RECEIVED' ? 'Przyjmij zaproszenie' : 'Wyślij zaproszenie'}
+              busy={inviting}
+              onPress={invite}
+            />
           )}
         </Row>
       ) : null}
-      {!inviteSent && inviteMessage ? <ErrorText>{inviteMessage}</ErrorText> : null}
+      <ErrorText>{inviteError}</ErrorText>
 
       {!isSelf ? (
         <Row style={{ alignItems: 'center' }}>

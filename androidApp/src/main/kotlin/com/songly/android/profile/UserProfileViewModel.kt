@@ -17,6 +17,7 @@ data class UserProfileUiState(
 	val isSelf: Boolean = false,
 	val isInviting: Boolean = false,
 	val inviteSent: Boolean = false,
+	val inviteReceived: Boolean = false,
 	val inviteMessage: String? = null,
 	val showBlockDialog: Boolean = false,
 	val isBlocking: Boolean = false,
@@ -48,7 +49,16 @@ class UserProfileViewModel(
 				val profile = client.profile(userId)
 				val isSelf = runCatching { client.currentUserId() }.getOrNull() == userId
 				val blocked = !isSelf && runCatching { client.isBlocking(userId) }.getOrDefault(false)
-				uiState = UserProfileUiState(isLoading = false, profile = profile, isSelf = isSelf, blocked = blocked)
+				val friendship = if (isSelf) null else runCatching { client.friendshipStatus(userId) }.getOrNull()
+				uiState = UserProfileUiState(
+					isLoading = false,
+					profile = profile,
+					isSelf = isSelf,
+					blocked = blocked,
+					inviteSent = friendship == "FRIENDS" || friendship == "REQUEST_SENT",
+					inviteReceived = friendship == "REQUEST_RECEIVED",
+					inviteMessage = if (friendship == "FRIENDS") "Jesteście znajomymi" else null,
+				)
 			} catch (e: SonglyApiException) {
 				val message = if (e.status == 404) {
 					"Nie znaleziono tego użytkownika."
@@ -83,6 +93,7 @@ class UserProfileViewModel(
 					showBlockDialog = false,
 					blocked = true,
 					inviteSent = false,
+					inviteReceived = false,
 					inviteMessage = null,
 					blockMessage = "Zablokowano. Nie zobaczycie nawzajem swoich postów i nie możecie się zaczepiać.",
 				)

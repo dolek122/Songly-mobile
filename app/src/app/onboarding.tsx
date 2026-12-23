@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -6,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../api/client';
 import { errorMessage } from '../api/errors';
+import { useGenres } from '../features/common';
 import { onboardingStore } from '../session/storage';
 import { useSession } from '../session/SessionProvider';
 import { Button, ErrorText, Loader, Pill, SonglyMark, T } from '../ui/components';
@@ -14,7 +14,7 @@ import { colors, spacing } from '../ui/theme';
 export default function GenreOnboardingScreen() {
   const session = useSession();
   const insets = useSafeAreaInsets();
-  const genres = useQuery({ queryKey: ['genres'], queryFn: async () => (await api.genres(0, 100)).content, staleTime: Infinity });
+  const genres = useGenres();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
