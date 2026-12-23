@@ -63,6 +63,10 @@ data class ProfileUiState(
 
 class ProfileViewModel(private val client: SonglyApiClient) : ViewModel() {
 
+	val termsUrl: String = client.termsUrl
+
+	val privacyUrl: String = client.privacyUrl
+
 	var uiState by mutableStateOf(ProfileUiState())
 		private set
 

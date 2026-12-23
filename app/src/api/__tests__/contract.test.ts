@@ -7,7 +7,7 @@ import type * as M from '../models';
 const fields = <T>(record: Record<keyof T, true>) => Object.keys(record);
 
 const mapping: [string, string[]][] = [
-  ['RegisterRequest', fields<M.RegisterRequest>({ email: true, password: true })],
+  ['RegisterRequest', fields<M.RegisterRequest>({ email: true, password: true, termsAccepted: true })],
   ['VerifyEmailRequest', fields<M.VerifyEmailRequest>({ token: true })],
   ['LoginRequest', fields<M.LoginRequest>({ email: true, password: true })],
   ['RefreshRequest', fields<M.RefreshRequest>({ refreshToken: true })],

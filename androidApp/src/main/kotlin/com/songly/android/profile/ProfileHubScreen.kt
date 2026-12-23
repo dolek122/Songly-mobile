@@ -11,7 +11,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.songly.android.ui.Avatar
 import com.songly.android.ui.NavigationRow
 import com.songly.android.ui.TabTopBar
+import com.songly.android.ui.rememberPageOpener
 
 @Composable
 fun ProfileHubScreen(
@@ -41,6 +44,7 @@ fun ProfileHubScreen(
 	onLogout: () -> Unit,
 ) {
 	val state = viewModel.uiState
+	val openPage = rememberPageOpener()
 
 	LaunchedEffect(Unit) {
 		viewModel.load()
@@ -87,6 +91,16 @@ fun ProfileHubScreen(
 					onClick = onOpenAdmin,
 				)
 			}
+			NavigationRow(
+				icon = Icons.Outlined.Description,
+				title = "Regulamin",
+				onClick = { openPage(viewModel.termsUrl) },
+			)
+			NavigationRow(
+				icon = Icons.Outlined.PrivacyTip,
+				title = "Polityka prywatności",
+				onClick = { openPage(viewModel.privacyUrl) },
+			)
 
 			HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 

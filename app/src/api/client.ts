@@ -35,6 +35,7 @@ import type {
   ProfileSummary,
   PublicProfile,
   PushPlatform,
+  RegisterRequest,
   ReportReason,
   SuspendedAccount,
   Suspension,
@@ -72,8 +73,8 @@ export class SonglyApi {
     return this.cachedUserId;
   }
 
-  register(email: string, password: string) {
-    return this.http.send('POST', '/api/v1/auth/register', { body: { email, password }, auth: false });
+  register(request: RegisterRequest) {
+    return this.http.send('POST', '/api/v1/auth/register', { body: request, auth: false });
   }
 
   async verifyRegistration(token: string): Promise<AuthTokens> {

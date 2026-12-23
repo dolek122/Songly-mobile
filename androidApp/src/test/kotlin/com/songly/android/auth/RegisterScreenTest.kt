@@ -3,13 +3,16 @@ package com.songly.android.auth
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.songly.android.FakeBackend
 import com.songly.android.MainDispatcherRule
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,11 +52,31 @@ class RegisterScreenTest {
 		}
 	}
 
+	private fun submitButton() = compose.onNode(hasText("Załóż konto") and hasClickAction())
+
 	private fun fillForm() {
 		compose.onNodeWithText("E-mail").performTextInput("nowy@songly.local")
 		compose.onNodeWithText("Hasło").performTextInput("haslo1234")
 		compose.onNodeWithText("Powtórz hasło").performTextInput("haslo1234")
-		compose.onNode(hasText("Załóż konto") and hasClickAction()).performClick()
+		compose.onNode(isToggleable()).performScrollTo().performClick()
+		submitButton().performScrollTo().performClick()
+	}
+
+	@Test
+	fun accountNeedsAcceptedTerms() {
+		val backend = backend()
+		show(backend)
+		compose.onNodeWithText("E-mail").performTextInput("nowy@songly.local")
+		compose.onNodeWithText("Hasło").performTextInput("haslo1234")
+		compose.onNodeWithText("Powtórz hasło").performTextInput("haslo1234")
+		submitButton().assertIsNotEnabled()
+
+		compose.onNode(isToggleable()).performScrollTo().performClick()
+		submitButton().performScrollTo().performClick()
+
+		awaitText("Sprawdź skrzynkę")
+		val body = backend.lastBody(HttpMethod.Post, "/api/v1/auth/register").orEmpty()
+		assertTrue(body, body.contains(""""termsAccepted":true"""))
 	}
 
 	@Test

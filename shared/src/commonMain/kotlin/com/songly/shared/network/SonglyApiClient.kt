@@ -118,6 +118,10 @@ class SonglyApiClient internal constructor(
 	private val http = createHttpClient(config, storage, engine)
 	private val base = config.baseUrl.trimEnd('/')
 
+	val termsUrl: String = "$base/terms"
+
+	val privacyUrl: String = "$base/privacy"
+
 	private val presenceJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
 	private var cachedUserId: String? = null
@@ -132,10 +136,10 @@ class SonglyApiClient internal constructor(
 		cachedUserId ?: myProfile().userId.also { cachedUserId = it }
 
 	@Throws(Exception::class)
-	suspend fun register(email: String, password: String) =
+	suspend fun register(email: String, password: String, termsAccepted: Boolean) =
 		http.post("$base/api/v1/auth/register") {
 			contentType(ContentType.Application.Json)
-			setBody(RegisterRequest(email, password))
+			setBody(RegisterRequest(email, password, termsAccepted))
 		}.ensureSuccessOrThrow()
 
 	@Throws(Exception::class)
