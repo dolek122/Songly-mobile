@@ -55,4 +55,27 @@ class TokenRefreshTest {
 			assertNull(storage.getTokens())
 		}
 	}
+
+	@Test
+	fun wrongPasswordAtLoginIsReportedWithoutRefreshing() = runTest {
+		val storage = InMemoryTokenStorage().apply { saveTokens(tokens) }
+		val paths = mutableListOf<String>()
+		val engine = MockEngine { request ->
+			paths += request.url.encodedPath
+			val login = request.url.encodedPath.endsWith("/auth/login")
+			respond(
+				content = if (login) {
+					"""{"code":"INVALID_CREDENTIALS","message":"x","timestamp":"2026-01-01T00:00:00Z","path":"/api/v1/auth/login"}"""
+				} else {
+					"{}"
+				},
+				status = if (login) HttpStatusCode.Unauthorized else HttpStatusCode.NotFound,
+				headers = headersOf(HttpHeaders.ContentType, "application/json"),
+			)
+		}
+		val client = SonglyApiClient.withEngine(ApiConfig("http://test.local"), storage, engine)
+		val failure = assertFailsWith<SonglyApiException> { client.login("a@b.pl", "zlehaslo1") }
+		assertEquals("INVALID_CREDENTIALS", failure.error?.code)
+		assertEquals(listOf("/api/v1/auth/login"), paths)
+	}
 }

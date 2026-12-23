@@ -72,6 +72,7 @@ import com.songly.shared.session.InMemoryTokenStorage
 import com.songly.shared.session.TokenStorage
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.auth.AuthCircuitBreaker
 import io.ktor.client.plugins.auth.authProvider
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.plugins.HttpTimeoutConfig
@@ -146,6 +147,7 @@ class SonglyApiClient internal constructor(
 	@Throws(Exception::class)
 	suspend fun login(email: String, password: String): AuthTokens =
 		http.post("$base/api/v1/auth/login") {
+			attributes.put(AuthCircuitBreaker, Unit)
 			contentType(ContentType.Application.Json)
 			setBody(LoginRequest(email, password))
 		}.decodeOrThrow<AuthTokens>().also { startSession(it) }
