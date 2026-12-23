@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { errorMessage } from '../../../api/errors';
 import { useMe } from '../../../features/common';
+import { useLegalPages } from '../../../features/legal';
 import { isDefaultDisplayName } from '../../../features/profile';
 import { useSession } from '../../../session/SessionProvider';
 import { Avatar, Button, Card, Header, Loader, NavigationRow, Row, T } from '../../../ui/components';
@@ -12,6 +13,7 @@ import { colors, spacing } from '../../../ui/theme';
 export default function ProfileHubScreen() {
   const me = useMe();
   const { gate, signOut } = useSession();
+  const legal = useLegalPages();
   const profile = me.data;
 
   const logout = () =>
@@ -74,6 +76,8 @@ export default function ProfileHubScreen() {
             onPress={() => router.push('/admin')}
           />
         ) : null}
+        <NavigationRow icon="description" title="Regulamin" onPress={legal.openTerms} />
+        <NavigationRow icon="privacy-tip" title="Polityka prywatności" onPress={legal.openPrivacy} />
         <NavigationRow icon="logout" title="Wyloguj się" onPress={logout} tint={colors.error} chevron={false} />
       </ScrollView>
     </View>

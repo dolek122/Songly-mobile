@@ -35,7 +35,7 @@ env:
 - tapOn:
     id: "Hasło"
 - inputText: "krotkie"
-- assertVisible: "Hasło musi mieć co najmniej 8 znaków"
+- assertVisible: "Hasło musi mieć od 8 do 72 znaków"
 - eraseText: 20
 - inputText: "haslo12345"
 - tapOn:
@@ -46,6 +46,8 @@ env:
 - inputText: "haslo12345"
 - hideKeyboard
 - assertNotVisible: "Hasła nie są takie same"
+- tapOn:
+    id: "Mam co najmniej 16 lat i akceptuję regulamin"
 
 # Rejestracja: konto założone, aplikacja czeka na potwierdzenie adresu z maila
 - tapOn:

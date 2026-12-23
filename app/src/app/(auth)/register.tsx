@@ -4,10 +4,11 @@ import type { TextInputInstance } from 'react-native';
 
 import { api } from '../../api/client';
 import { errorMessage, hasErrorCode } from '../../api/errors';
+import { useLegalPages } from '../../features/legal';
 import { isValidPassword } from '../../features/profile';
 import { extractLinkToken } from '../../lib/links';
 import { useSession } from '../../session/SessionProvider';
-import { Button, CenteredScroll, ErrorText, SonglyLogo, T, TextField } from '../../ui/components';
+import { Button, CenteredScroll, CheckRow, ErrorText, Row, SonglyLogo, T, TextField } from '../../ui/components';
 import { colors, spacing } from '../../ui/theme';
 
 export default function RegisterScreen() {
@@ -16,6 +17,8 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const legal = useLegalPages();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -26,7 +29,8 @@ export default function RegisterScreen() {
 
   const passwordInvalid = password !== '' && !isValidPassword(password);
   const mismatch = confirm !== '' && confirm !== password;
-  const canSubmit = email.trim() !== '' && isValidPassword(password) && confirm === password && !submitting;
+  const canSubmit =
+    email.trim() !== '' && isValidPassword(password) && confirm === password && termsAccepted && !submitting;
   const canVerify = extractLinkToken(verificationInput) != null && !submitting;
   const fromLink = email.trim() === '';
 
@@ -35,7 +39,7 @@ export default function RegisterScreen() {
     setError(null);
     setInfo(null);
     try {
-      await api.register(email.trim(), password);
+      await api.register({ email: email.trim(), password, termsAccepted });
       onSuccess();
     } catch (e) {
       setError(errorMessage(e, 'Nie udało się zarejestrować'));
@@ -191,6 +195,19 @@ export default function RegisterScreen() {
             returnKeyType="done"
             onSubmitEditing={() => canSubmit && sendRegistration(() => setAwaitingVerification(true))}
           />
+          <CheckRow
+            label="Mam co najmniej 16 lat i akceptuję regulamin"
+            value={termsAccepted}
+            onValueChange={(v) => {
+              setTermsAccepted(v);
+              setError(null);
+            }}
+            disabled={submitting}
+          />
+          <Row gap={0} style={{ alignSelf: 'stretch', flexWrap: 'wrap' }}>
+            <Button kind="text" label="Regulamin" onPress={legal.openTerms} />
+            <Button kind="text" label="Polityka prywatności" onPress={legal.openPrivacy} />
+          </Row>
           <Button
             label={submitting ? 'Rejestracja…' : 'Załóż konto'}
             onPress={() => sendRegistration(() => setAwaitingVerification(true))}

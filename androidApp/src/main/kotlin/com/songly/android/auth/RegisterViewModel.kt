@@ -17,6 +17,7 @@ data class RegisterUiState(
 	val email: String = "",
 	val password: String = "",
 	val confirmPassword: String = "",
+	val termsAccepted: Boolean = false,
 	val isSubmitting: Boolean = false,
 	val errorMessage: String? = null,
 	val awaitingVerification: Boolean = false,
@@ -32,13 +33,17 @@ data class RegisterUiState(
 
 	val canSubmit: Boolean
 		get() = email.isNotBlank() && password.length >= MIN_PASSWORD_LENGTH &&
-			confirmPassword == password && !isSubmitting
+			confirmPassword == password && termsAccepted && !isSubmitting
 
 	val canVerify: Boolean
 		get() = LinkToken.extract(verificationInput) != null && !isSubmitting
 }
 
 class RegisterViewModel(private val client: SonglyApiClient) : ViewModel() {
+
+	val termsUrl: String = client.termsUrl
+
+	val privacyUrl: String = client.privacyUrl
 
 	var uiState by mutableStateOf(RegisterUiState())
 		private set
@@ -53,6 +58,10 @@ class RegisterViewModel(private val client: SonglyApiClient) : ViewModel() {
 
 	fun onConfirmPasswordChange(value: String) {
 		uiState = uiState.copy(confirmPassword = value, errorMessage = null)
+	}
+
+	fun onTermsAcceptedChange(value: Boolean) {
+		uiState = uiState.copy(termsAccepted = value, errorMessage = null)
 	}
 
 	fun onVerificationInputChange(value: String) {
@@ -117,7 +126,7 @@ class RegisterViewModel(private val client: SonglyApiClient) : ViewModel() {
 		uiState = uiState.copy(isSubmitting = true, errorMessage = null, infoMessage = null)
 		viewModelScope.launch {
 			try {
-				client.register(uiState.email.trim(), uiState.password)
+				client.register(uiState.email.trim(), uiState.password, uiState.termsAccepted)
 				uiState = onSuccess(uiState.copy(isSubmitting = false))
 			} catch (e: SonglyApiException) {
 				uiState = uiState.copy(

@@ -24,7 +24,7 @@ export const isLastPage = (page: Page<unknown>) => page.page.number + 1 >= page.
 
 // --- identity ---
 
-export type RegisterRequest = { email: string; password: string };
+export type RegisterRequest = { email: string; password: string; termsAccepted: boolean };
 export type VerifyEmailRequest = { token: string };
 export type LoginRequest = { email: string; password: string };
 export type RefreshRequest = { refreshToken: string };
