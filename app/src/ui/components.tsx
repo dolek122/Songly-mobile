@@ -419,7 +419,7 @@ export function CheckRow({
       testID={label}
       style={{ alignSelf: 'stretch', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
     >
-      <Icon name={value ? 'check-box' : 'check-box-outline-blank'} color={value ? colors.green : colors.textSecondary} />
+      <Icon name={value ? 'check-box' : 'check-box-outline-blank'} color={value ? colors.accent : colors.textSecondary} />
       <T style={{ flex: 1 }}>{label}</T>
     </Pressable>
   );
