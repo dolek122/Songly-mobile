@@ -1,27 +1,43 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../../../ui/theme';
+import { readableOn } from '../../../lib/coverColors';
+import { tabBarStyle } from '../../../ui/tabBar';
+import { colors, fonts } from '../../../ui/theme';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 const icon = (filled: IconName, outlined: IconName) => {
-  const TabIcon = ({ focused, color, size }: { focused: boolean; color: ColorValue; size: number }) => (
-    <MaterialIcons name={focused ? filled : outlined} color={color as string} size={size} />
+  const TabIcon = ({ focused, color }: { focused: boolean; color: ColorValue }) => (
+    <View
+      style={{
+        width: 44,
+        height: 28,
+        borderRadius: 14,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: focused ? color : 'transparent',
+      }}
+    >
+      <MaterialIcons name={focused ? filled : outlined} color={focused ? readableOn(color as string) : (color as string)} size={22} />
+    </View>
   );
   return TabIcon;
 };
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.text,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.black, borderTopColor: colors.outlineVariant },
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
+        tabBarStyle: tabBarStyle(insets.bottom, colors.background, colors.outlineVariant),
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: 'transparent' },
       }}

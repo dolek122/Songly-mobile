@@ -80,8 +80,8 @@ export function PostList({
               onRefresh?.();
               void list.refresh();
             }}
-            tintColor={colors.green}
-            colors={[colors.green]}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
           />
         }
         ListFooterComponent={

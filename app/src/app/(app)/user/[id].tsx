@@ -167,7 +167,7 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
       {!isSelf && !data.blocked ? (
         <Row style={{ alignItems: 'center', flexWrap: 'wrap' }}>
           {inviteSent ? (
-            <T color={colors.green}>{inviteMessage ?? 'Zaproszenie wysłane'}</T>
+            <T color={colors.accent}>{inviteMessage ?? 'Zaproszenie wysłane'}</T>
           ) : (
             <Button icon="person-add" label={inviting ? 'Wysyłanie…' : 'Wyślij zaproszenie'} busy={inviting} onPress={invite} />
           )}

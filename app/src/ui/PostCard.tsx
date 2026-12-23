@@ -6,7 +6,7 @@ import type { Post } from '../api/models';
 import { relativeTime } from '../lib/relativeTime';
 import { Avatar, Card, Icon, IconButton, Row, T, type IconName } from './components';
 import { ActionSheet, type MenuItem } from './overlays';
-import { colors, radius, spacing } from './theme';
+import { colors, radius, spacing, tintFor } from './theme';
 
 type Props = {
   post: Post;
@@ -37,7 +37,7 @@ export const PostCard = memo(function PostCard({
   if (canDelete) menu.push({ label: 'Usuń', icon: 'delete-outline', danger: true, onPress: () => onDelete(post) });
 
   return (
-    <Card>
+    <Card style={{ backgroundColor: tintFor(post.authorId), borderRadius: radius.lg, paddingBottom: spacing.xs }}>
       <Row gap={spacing.sm}>
         <Pressable
           onPress={() => onOpenAuthor(post)}
@@ -46,7 +46,7 @@ export const PostCard = memo(function PostCard({
           accessibilityHint="Otwórz profil"
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
         >
-          <Avatar name={post.authorDisplayName} url={post.authorAvatarUrl} size={40} />
+          <Avatar name={post.authorDisplayName} url={post.authorAvatarUrl} size={40} background={colors.background} />
           <View style={{ flex: 1 }}>
             <T variant="titleSmall" numberOfLines={1}>
               {post.authorDisplayName}
@@ -119,7 +119,7 @@ function PostAction({
   state?: string;
   onPress: () => void;
 }) {
-  const color = active ? colors.green : colors.textSecondary;
+  const color = active ? colors.active : colors.textSecondary;
   return (
     <Pressable
       onPress={onPress}

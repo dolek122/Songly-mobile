@@ -1,3 +1,7 @@
+import { Outfit_400Regular } from '@expo-google-fonts/outfit/400Regular';
+import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
+import { Outfit_700Bold } from '@expo-google-fonts/outfit/700Bold';
+import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider, SplashScreen } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -18,6 +22,9 @@ void SplashScreen.preventAutoHideAsync();
 if (Platform.OS === 'web') enableScreens(true);
 
 export default function RootLayout() {
+  const [fontsLoaded, fontsError] = useFonts({ Outfit_400Regular, Outfit_600SemiBold, Outfit_700Bold });
+  // Do tego czasu widać ekran startowy; bez czcionki aplikacja działa dalej na systemowej.
+  if (!fontsLoaded && !fontsError) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -29,7 +36,7 @@ export default function RootLayout() {
               </ToastProvider>
             </Backdrop>
           </SessionProvider>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

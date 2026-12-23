@@ -25,8 +25,9 @@ import {
   SonglyMark,
   T,
 } from '../../../ui/components';
+import { Cover } from '../../../ui/Cover';
 import { useToast } from '../../../ui/overlays';
-import { colors, spacing } from '../../../ui/theme';
+import { colors, radius, spacing } from '../../../ui/theme';
 
 export default function FeedScreen() {
   const toast = useToast();
@@ -119,7 +120,7 @@ export default function FeedScreen() {
         data={posts}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 96, gap: spacing.md }}
-        refreshControl={<RefreshControl refreshing={list.isRefreshing} onRefresh={pullToRefresh} tintColor={colors.green} colors={[colors.green]} />}
+        refreshControl={<RefreshControl refreshing={list.isRefreshing} onRefresh={pullToRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
@@ -171,12 +172,16 @@ function FriendsListeningStrip({ friends }: { friends: FriendNowPlaying[] }) {
         data={friends}
         keyExtractor={(f) => f.userId}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.md }}
+        // Kafelki przewijają się do samej krawędzi ekranu, mimo marginesu listy postów.
+        style={{ marginHorizontal: -spacing.lg }}
+        contentContainerStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
         renderItem={({ item }) => <ListeningFriend friend={item} />}
       />
     </View>
   );
 }
+
+const TILE = 148;
 
 function ListeningFriend({ friend }: { friend: FriendNowPlaying }) {
   const name = friend.displayName ?? 'Znajomy';
@@ -187,19 +192,17 @@ function ListeningFriend({ friend }: { friend: FriendNowPlaying }) {
       accessibilityRole="button"
       accessibilityLabel={`${name} słucha: ${track}`}
       accessibilityHint="Otwórz profil"
-      style={{ width: 76, alignItems: 'center', paddingVertical: spacing.xs }}
+      style={({ pressed }) => ({ width: TILE, paddingBottom: spacing.xs, opacity: pressed ? 0.85 : 1 })}
     >
-      <View>
-        <View style={{ borderWidth: 2, borderColor: colors.green, borderRadius: 40, padding: 4 }}>
-          <Avatar name={name} url={friend.avatarUrl} size={56} />
-        </View>
-        <SonglyMark size={20} style={{ position: 'absolute', right: 0, bottom: 0 }} />
+      <Cover imageUrl={friend.status?.imageUrl} title={track} style={{ width: TILE, height: TILE, borderRadius: radius.md }} />
+      <View style={{ position: 'absolute', left: spacing.sm, top: TILE - 48, padding: 2, borderRadius: 20, backgroundColor: colors.background }}>
+        <Avatar name={name} url={friend.avatarUrl} size={36} background={colors.background} />
       </View>
-      <T variant="labelLarge" numberOfLines={1} style={{ marginTop: 6 }}>
-        {name}
-      </T>
-      <T variant="labelSmall" color={colors.textSecondary} numberOfLines={1}>
+      <T variant="titleSmall" numberOfLines={1} style={{ marginTop: spacing.sm }}>
         {track}
+      </T>
+      <T variant="bodySmall" color={colors.textSecondary} numberOfLines={1}>
+        {`słucha ${name}`}
       </T>
     </Pressable>
   );

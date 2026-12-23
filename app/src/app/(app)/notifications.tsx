@@ -9,7 +9,7 @@ import { mapPages, usePagedList } from '../../features/common';
 import { isModerationDecision, notificationTarget, notificationText } from '../../features/notifications';
 import { postKeys } from '../../features/posts';
 import { Avatar, Button, Centered, EmptyState, Header, Icon, IconButton, ListFooter, Row, T } from '../../ui/components';
-import { colors, radius, spacing } from '../../ui/theme';
+import { colors, fonts, radius, spacing } from '../../ui/theme';
 
 const LIST_KEY = ['notifications', 'list'];
 const UNREAD_KEY = ['notifications', 'unread'];
@@ -105,7 +105,7 @@ export default function NotificationsScreen() {
           data={list.items}
           keyExtractor={(n) => n.id}
           contentContainerStyle={{ padding: spacing.lg, gap: 10 }}
-          refreshControl={<RefreshControl refreshing={list.isRefreshing} onRefresh={refresh} tintColor={colors.green} colors={[colors.green]} />}
+          refreshControl={<RefreshControl refreshing={list.isRefreshing} onRefresh={refresh} tintColor={colors.accent} colors={[colors.accent]} />}
           onEndReached={list.loadMore}
           onEndReachedThreshold={0.5}
           renderItem={({ item }) => <NotificationCard notification={item} onPress={() => open(item)} />}
@@ -126,7 +126,7 @@ function NotificationCard({ notification, onPress }: { notification: Notificatio
       accessibilityRole="button"
       accessibilityLabel={`${text}, ${relativeTime(notification.createdAt)}${unread ? ', nieprzeczytane' : ''}`}
       style={({ pressed }) => ({
-        backgroundColor: unread ? colors.surfaceVariant : colors.surfaceCard,
+        backgroundColor: unread ? colors.accentSoft : colors.surfaceCard,
         borderRadius: radius.md,
         padding: spacing.lg,
         opacity: pressed ? 0.85 : 1,
@@ -134,8 +134,8 @@ function NotificationCard({ notification, onPress }: { notification: Notificatio
     >
       <Row>
         {isModerationDecision(notification) ? (
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.greenContainer, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="groups" color={colors.onGreenContainer} />
+          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="groups" color={colors.onAccentSoft} />
           </View>
         ) : (
           <Pressable
@@ -147,12 +147,12 @@ function NotificationCard({ notification, onPress }: { notification: Notificatio
           </Pressable>
         )}
         <View style={{ flex: 1 }}>
-          <T style={{ fontWeight: unread ? '600' : '400' }}>{text}</T>
+          <T style={{ fontFamily: unread ? fonts.semibold : fonts.regular }}>{text}</T>
           <T variant="labelSmall" color={colors.textSecondary} style={{ marginTop: 2 }}>
             {relativeTime(notification.createdAt)}
           </T>
         </View>
-        {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }} /> : null}
+        {unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
       </Row>
     </Pressable>
   );

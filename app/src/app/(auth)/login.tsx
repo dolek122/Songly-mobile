@@ -38,7 +38,7 @@ export default function LoginScreen() {
         Zaloguj się
       </T>
       {session.notice ? (
-        <T color={colors.green} style={{ alignSelf: 'stretch' }} accessibilityLiveRegion="polite">
+        <T color={colors.accent} style={{ alignSelf: 'stretch' }} accessibilityLiveRegion="polite">
           {session.notice}
         </T>
       ) : null}

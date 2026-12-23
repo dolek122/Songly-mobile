@@ -93,7 +93,7 @@ export default function CommunitiesScreen() {
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.5}
         refreshControl={
-          <RefreshControl refreshing={list.isRefreshing} onRefresh={() => void list.refresh()} tintColor={colors.green} colors={[colors.green]} />
+          <RefreshControl refreshing={list.isRefreshing} onRefresh={() => void list.refresh()} tintColor={colors.accent} colors={[colors.accent]} />
         }
         renderItem={({ item }) => <CommunityCard community={item} onToggleMembership={() => toggleMembership(item)} />}
         ListFooterComponent={<ListFooter loading={list.isLoadingMore} error={list.appendError} onRetry={list.retryMore} />}
@@ -156,7 +156,7 @@ function CommunityCard({ community, onToggleMembership }: { community: Community
           </View>
         </Pressable>
         {isCommunityOwner(community) ? (
-          <T variant="labelLarge" color={colors.green}>
+          <T variant="labelLarge" color={colors.accent}>
             Właściciel
           </T>
         ) : isCommunityMember(community) ? (
