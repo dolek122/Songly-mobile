@@ -15,6 +15,8 @@ export type RequestOptions = {
 
 type Fetch = typeof fetch;
 
+const REFRESH_REJECTED = [400, 401];
+
 /**
  * Warstwa HTTP: dokleja token Bearer, a po 401 raz odświeża parę tokenów (jedno wspólne odświeżenie
  * dla równoległych żądań) i powtarza żądanie — tak jak plugin Auth w kliencie Ktor.
@@ -54,10 +56,12 @@ export class HttpClient {
     let response = await this.raw(method, path, options, tokens?.accessToken);
 
     if (auth && response.status === 401) {
+      await throwIfWrongPassword(response);
       const refreshed = await this.refreshTokens(tokens);
       if (!refreshed) throw new SessionExpiredError();
       response = await this.raw(method, path, options, refreshed.accessToken);
       if (response.status === 401) {
+        await throwIfWrongPassword(response);
         await this.expireSession();
         throw new SessionExpiredError();
       }
@@ -93,12 +97,13 @@ export class HttpClient {
       await this.expireSession();
       return null;
     }
-    // Błąd sieci leci dalej bez wylogowania — żądanie zgłosi brak połączenia.
+    // Błąd sieci i awaria serwera lecą dalej bez wylogowania — sesję kończy tylko odrzucony refresh token.
     const response = await this.raw('POST', '/api/v1/auth/refresh', { body: { refreshToken: current.refreshToken } });
-    if (!response.ok) {
+    if (REFRESH_REJECTED.includes(response.status)) {
       await this.expireSession();
       return null;
     }
+    if (!response.ok) throw await toApiError(response);
     const refreshed = (await response.json()) as AuthTokens;
     await this.storage.saveTokens(refreshed);
     return refreshed;
@@ -139,6 +144,11 @@ async function parseBody(response: Response): Promise<unknown> {
   if (response.status === 204) return undefined;
   const text = await response.text();
   return text ? JSON.parse(text) : undefined;
+}
+
+async function throwIfWrongPassword(response: Response): Promise<void> {
+  const error = await toApiError(response);
+  if (error.code === 'INVALID_CREDENTIALS') throw error;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

@@ -22,6 +22,7 @@ import io.ktor.client.plugins.sse.SSE
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
@@ -68,10 +69,11 @@ internal fun createHttpClient(config: ApiConfig, storage: TokenStorage, engine: 
 						contentType(ContentType.Application.Json)
 						setBody(RefreshRequest(refreshToken))
 					}
-					if (!response.status.isSuccess()) {
+					if (response.status in REFRESH_REJECTED) {
 						storage.clear()
 						return@refreshTokens null
 					}
+					if (!response.status.isSuccess()) throw response.toApiException()
 					val refreshed: AuthTokens = response.body()
 					storage.saveTokens(refreshed)
 					BearerTokens(refreshed.accessToken, refreshed.refreshToken)
@@ -82,6 +84,8 @@ internal fun createHttpClient(config: ApiConfig, storage: TokenStorage, engine: 
 	}
 	return if (engine != null) HttpClient(engine, configure) else HttpClient(httpClientEngineFactory(), configure)
 }
+
+private val REFRESH_REJECTED = setOf(HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized)
 
 internal const val CONNECT_TIMEOUT_MILLIS = 15_000L
 

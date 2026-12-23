@@ -801,15 +801,15 @@ class SonglyApiClient internal constructor(
 			throw toApiException()
 		}
 	}
+}
 
-	private suspend fun HttpResponse.toApiException(): SonglyApiException {
-		val error = runCatching { body<ApiError>() }.getOrNull()
-		return SonglyApiException(
-			status = status.value,
-			error = error,
-			message = error?.let { "${it.code}: ${it.message}" } ?: "HTTP ${status.value}",
-		)
-	}
+internal suspend fun HttpResponse.toApiException(): SonglyApiException {
+	val error = runCatching { body<ApiError>() }.getOrNull()
+	return SonglyApiException(
+		status = status.value,
+		error = error,
+		message = error?.let { "${it.code}: ${it.message}" } ?: "HTTP ${status.value}",
+	)
 }
 
 private const val STREAM_SOCKET_TIMEOUT_MILLIS = 60_000L
