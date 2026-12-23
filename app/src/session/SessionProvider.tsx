@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { api } from '../api/client';
 import { hasErrorCode, SessionExpiredError } from '../api/errors';
+import { forgetPushDevice } from '../features/push';
 import { feedCache, onboardingStore } from './storage';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
@@ -78,6 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (message: string | null) => {
       queryClient.clear();
       void feedCache.clear();
+      void forgetPushDevice();
       setGate({ suspended: null, onboarding: false, isAdmin: false });
       setNotice(message);
       setStatus('signedOut');

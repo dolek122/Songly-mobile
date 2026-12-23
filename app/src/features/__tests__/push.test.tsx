@@ -3,7 +3,7 @@ import { act, create } from 'react-test-renderer';
 import { Platform } from 'react-native';
 
 import { api } from '../../api/client';
-import { usePushNotifications } from '../push';
+import { forgetPushDevice, usePushNotifications } from '../push';
 
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
@@ -15,6 +15,7 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponse: jest.fn(() => null),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  unregisterForNotificationsAsync: jest.fn(async () => undefined),
 }));
 jest.mock('../../api/client', () => ({ api: { registerPushDevice: jest.fn(async () => undefined) } }));
 
@@ -58,5 +59,26 @@ describe('rejestracja pushy', () => {
     const onToken = (Notifications.addPushTokenListener as jest.Mock).mock.calls[0][0];
     onToken({ type: 'ios', data: 'token-2' });
     expect(register).toHaveBeenLastCalledWith('token-2', 'IOS');
+  });
+
+  it('ponowna rejestracja czeka, aż telefon zapomni token poprzedniej sesji', async () => {
+    let finish!: () => void;
+    (Notifications.unregisterForNotificationsAsync as jest.Mock).mockReturnValueOnce(new Promise<void>((r) => (finish = r)));
+    const forgotten = forgetPushDevice();
+    await mountOn('android');
+    expect(Notifications.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(register).not.toHaveBeenCalled();
+    await act(async () => {
+      finish();
+      await forgotten;
+    });
+    expect(register).toHaveBeenCalledWith('token-1', 'ANDROID');
+  });
+
+  it('nieudane wyrejestrowanie nie blokuje kolejnej rejestracji', async () => {
+    (Notifications.unregisterForNotificationsAsync as jest.Mock).mockRejectedValueOnce(new Error('brak Firebase'));
+    await forgetPushDevice();
+    await mountOn('ios');
+    expect(register).toHaveBeenCalledWith('token-1', 'IOS');
   });
 });
