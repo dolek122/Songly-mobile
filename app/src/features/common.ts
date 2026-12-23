@@ -26,6 +26,12 @@ export function useGenres() {
   });
 }
 
+export const MY_GENRES = ['my-genres'];
+
+export function useMyGenres() {
+  return useQuery({ queryKey: MY_GENRES, queryFn: () => api.myFavoriteGenres(), staleTime: 5 * 60_000 });
+}
+
 export function useMyUserId(): string | undefined {
   return useMe().data?.userId;
 }

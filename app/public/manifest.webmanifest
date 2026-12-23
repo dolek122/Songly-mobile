@@ -4,7 +4,7 @@
   "lang": "pl",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
+  "background_color": "#0B3C49",
+  "theme_color": "#0B3C49",
   "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
 }

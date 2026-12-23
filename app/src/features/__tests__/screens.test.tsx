@@ -5,6 +5,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { api } from '../../api/client';
 import MusicScreen from '../../app/(app)/(tabs)/music';
+import ProfileHubScreen from '../../app/(app)/(tabs)/profile';
 import MatchesScreen from '../../app/(app)/matches';
 import UserProfileScreen from '../../app/(app)/user/[id]';
 import RegisterScreen from '../../app/(auth)/register';
@@ -16,7 +17,7 @@ jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(), openBrowserAsync: jest.fn(async () => undefined) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-router', () => ({
-  DefaultTheme: { colors: {}, fonts: {} },
+  DarkTheme: { colors: {}, fonts: {} },
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: 'ola' }),
   useFocusEffect: jest.fn(),
@@ -39,6 +40,7 @@ jest.mock('../../api/client', () => {
       register: jest.fn(async () => undefined),
       currentUserId: jest.fn(async () => 'ja'),
       myProfile: jest.fn(async () => ({ userId: 'ja', displayName: 'Ja' })),
+      myFavoriteGenres: jest.fn(async () => [{ id: 'g1', name: 'Jazz' }]),
       genres: jest.fn(async () => page([{ id: 'g1', name: 'Jazz' }])),
       setFavoriteGenres: jest.fn(async () => undefined),
       matches: jest.fn(async () =>
@@ -163,6 +165,21 @@ describe('ekrany', () => {
     await show(<UserProfileScreen />);
     expect(text()).toContain(visible);
     expect(text()).not.toContain(hidden);
+  });
+
+  it('własny profil pokazuje gatunki i to, czego teraz słucham', async () => {
+    mocked.nowPlaying.mockResolvedValueOnce({ provider: 'manual', title: 'So What', artist: 'Miles Davis', playing: true });
+    await show(<ProfileHubScreen />);
+    expect(text()).toContain('Jazz');
+    expect(text()).toContain('So What');
+    expect(text()).toContain('Miles Davis');
+  });
+
+  it('własny profil bez statusu i gatunków podpowiada, co zrobić', async () => {
+    mocked.myFavoriteGenres.mockResolvedValueOnce([]);
+    await show(<ProfileHubScreen />);
+    expect(text()).toContain('Nic teraz nie gra');
+    expect(text()).toContain('Dodaj gatunki w edycji profilu');
   });
 
   it('wysłane zaproszenie zmienia przycisk w informację', async () => {

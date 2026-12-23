@@ -1,9 +1,12 @@
 import { router, Stack, type Href } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pendingLinks, usePendingLinks } from '../../session/pendingLinks';
 import { useSession } from '../../session/SessionProvider';
-import { Button, T } from '../../ui/components';
+import { Button, T, WaveSky } from '../../ui/components';
 import { Dialog } from '../../ui/overlays';
 import { isPhoneBrowser } from '../../web/device';
 import { takeInitialPath } from '../../web/initialLink';
@@ -13,6 +16,7 @@ export const unstable_settings = { anchor: 'login' };
 export default function AuthLayout() {
   const { authLink } = usePendingLinks();
   const { setNotice } = useSession();
+  const insets = useSafeAreaInsets();
   // Na telefonie link z maila otwiera stronę — zanim zużyjemy token, pytamy, czy nie woli aplikacji.
   const [askAboutApp, setAskAboutApp] = useState(isPhoneBrowser);
   const choosing = askAboutApp && authLink != null;
@@ -36,7 +40,9 @@ export default function AuthLayout() {
   }, [authLink, choosing, setNotice]);
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
+      <StatusBar style="dark" />
+      <WaveSky style={{ height: insets.top + 104 }} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
@@ -59,6 +65,6 @@ export default function AuthLayout() {
       >
         <T>Ten link możesz otworzyć w aplikacji na telefonie albo dokończyć tutaj, w przeglądarce.</T>
       </Dialog>
-    </>
+    </View>
   );
 }
