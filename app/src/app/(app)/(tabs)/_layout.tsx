@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
 import { colors } from '../../../ui/theme';
+import { useWideLayout } from '../../../ui/useWideLayout';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -15,13 +16,14 @@ const icon = (filled: IconName, outlined: IconName) => {
 };
 
 export default function TabsLayout() {
+  const wide = useWideLayout();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.black, borderTopColor: colors.outlineVariant },
+        tabBarStyle: { backgroundColor: colors.black, borderTopColor: colors.outlineVariant, display: wide ? 'none' : 'flex' },
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: 'transparent' },
       }}

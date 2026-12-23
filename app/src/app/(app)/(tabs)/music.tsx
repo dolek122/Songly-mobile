@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Switch, View, type ImageStyle } from 'react-native';
+import { Platform, RefreshControl, ScrollView, Switch, View, type ImageStyle } from 'react-native';
 
 import { api } from '../../../api/client';
 import { errorMessage, hasErrorCode, isApiError } from '../../../api/errors';
@@ -138,6 +138,11 @@ export default function MusicScreen() {
     } catch (e) {
       toast(errorMessage(e, 'Nie udało się połączyć ze Spotify'));
       setBusy(false);
+      return;
+    }
+    // W przeglądarce przechodzimy na stronę Spotify w tej samej karcie; wynik odbiera src/web/initialLink.
+    if (Platform.OS === 'web') {
+      window.location.assign(url);
       return;
     }
     setBusy(false);

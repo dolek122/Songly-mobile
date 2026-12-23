@@ -1,7 +1,7 @@
 {
   "name": "songly",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -44,6 +44,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "build:web": "expo export --platform web --output-dir dist",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "contract:sync": "cp ../../Songly-backend/docs/api/openapi.json contract/openapi.json",

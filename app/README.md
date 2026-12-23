@@ -41,17 +41,18 @@ npm start            # sam serwer Metro dla już zainstalowanego development bui
 Aplikacja używa natywnych modułów (SecureStore, powiadomienia), więc potrzebny jest development build
 (`expo run:*` albo EAS Build) — Expo Go nie obsłuży pushy.
 
-### W przeglądarce (tylko do szybkich testów)
+### Strona internetowa
+
+Ten sam kod działa jako strona: na dużym ekranie z menu po lewej, na małym jak w telefonie.
 
 ```
-npm run web          # http://localhost:8081
+npm run web          # http://localhost:8081 (serwer deweloperski)
+npm run build:web    # gotowa strona w dist/
 ```
 
-Wersja webowa służy do sprawdzania ekranów i przepływów bez emulatora — nie jest wydawana. Różnice: tokeny
-leżą w `localStorage` zamiast SecureStore, pushe są wyłączone, potwierdzenia to `window.confirm`. Backend nie
-ma skonfigurowanego CORS, więc przeglądarka musi mieć wyłączone sprawdzanie CORS (np. Chromium z
-`--disable-web-security` i osobnym `--user-data-dir`). Link z maila (weryfikacja, reset hasła) wklej w pole
-„Link z maila”.
+Lokalny backend przyjmuje żądania z `http://localhost:8081` (zmienna `WEB_APP_URL`). Różnice względem aplikacji:
+tokeny leżą w `localStorage` i są wspólne dla kart (odświeża je jedna karta naraz), pushe są wyłączone,
+potwierdzenia to `window.confirm`.
 
 Adres API:
 
@@ -120,7 +121,24 @@ iOS: backend wysyła prosto do APNs, więc Firebase nie jest tu potrzebny. W
 Dla `preview`, TestFlight i App Store to wszystko. Build deweloperski (`expo run:ios`) dostaje tokeny
 środowiska testowego Apple i wymaga na backendzie `APNS_BASE_URL=https://api.sandbox.push.apple.com`.
 
-## Wydanie
+## Wydanie strony
+
+`../render.yaml` opisuje darmową stronę statyczną na Render:
+
+1. Render → New → Blueprint → repozytorium `Songly-mobile`. Zapisz adres strony, np. `https://songly-web.onrender.com`.
+2. W usłudze `songly-backend` ustaw:
+
+| Zmienna | Wartość |
+|---|---|
+| `WEB_APP_URL` | adres strony — bez niego przeglądarka zablokuje połączenie z API (CORS) |
+| `EMAIL_VERIFICATION_URL` | `<adres strony>/verify-email?token={token}` |
+| `PASSWORD_RESET_URL` | `<adres strony>/reset-password?token={token}` |
+
+Linki z maili otwierają wtedy stronę; na telefonie pyta ona, czy przejść do aplikacji. Panelu Spotify nie trzeba
+zmieniać — autoryzacja nadal wraca przez backend. Zmieniając adres API, popraw w `render.yaml` także
+`connect-src` w nagłówku `Content-Security-Policy`.
+
+## Wydanie aplikacji
 
 Identyfikatory: Android `com.songly.android` (ten sam co aplikacja Kotlin — wydanie RN ją zastąpi), iOS `com.songly.app`.
 Każde wydanie wymaga wyższego `version` i `android.versionCode` / `ios.buildNumber` w `app.json`
