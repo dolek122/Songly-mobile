@@ -45,6 +45,7 @@ const mapping: [string, string[]][] = [
   ],
   ['SendFriendRequestRequest', fields<M.SendFriendRequestRequest>({ addresseeId: true })],
   ['BlockedUserResponse', fields<M.BlockedUser>({ userId: true, displayName: true, blockedAt: true })],
+  ['FriendshipStatusResponse', fields<M.FriendshipStatusResponse>({ status: true })],
   ['BlockStatusResponse', fields<M.BlockStatus>({ blocked: true })],
   ['UserSearchResponse', fields<M.UserSearchResult>({ userId: true, displayName: true, avatarUrl: true })],
   [
@@ -96,7 +97,7 @@ const mapping: [string, string[]][] = [
     }),
   ],
   ['FriendNowPlayingResponse', fields<M.FriendNowPlaying>({ userId: true, displayName: true, avatarUrl: true, status: true })],
-  ['NowPlayingSettingsResponse', fields<M.NowPlayingSettings>({ shareWithFriends: true })],
+  ['NowPlayingSettingsResponse', fields<M.NowPlayingSettings>({ shareWithFriends: true, spotifyConnected: true })],
   ['UpdateNowPlayingSettingsRequest', fields<M.UpdateNowPlayingSettingsRequest>({ shareWithFriends: true })],
   ['ManualNowPlayingRequest', fields<M.ManualNowPlayingRequest>({ title: true, artist: true, album: true, source: true })],
   ['ConnectResponse', fields<M.ConnectResponse>({ authorizeUrl: true })],

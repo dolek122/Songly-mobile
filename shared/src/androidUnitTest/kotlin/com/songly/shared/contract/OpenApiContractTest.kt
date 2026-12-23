@@ -36,6 +36,7 @@ import com.songly.shared.model.DeleteAccountRequest
 import com.songly.shared.model.Friend
 import com.songly.shared.model.FriendNowPlaying
 import com.songly.shared.model.FriendRequest
+import com.songly.shared.model.FriendshipStatus
 import com.songly.shared.model.Genre
 import com.songly.shared.model.LoginRequest
 import com.songly.shared.model.ManualNowPlayingRequest
@@ -92,6 +93,7 @@ class OpenApiContractTest {
 		FriendRequest.serializer() to "FriendRequestResponse",
 		SendFriendRequestRequest.serializer() to "SendFriendRequestRequest",
 		BlockedUser.serializer() to "BlockedUserResponse",
+		FriendshipStatus.serializer() to "FriendshipStatusResponse",
 		BlockStatus.serializer() to "BlockStatusResponse",
 		UserSearchResult.serializer() to "UserSearchResponse",
 		Notification.serializer() to "NotificationResponse",

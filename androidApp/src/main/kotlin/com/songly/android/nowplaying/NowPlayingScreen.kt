@@ -115,7 +115,7 @@ fun NowPlayingScreen(
 						.padding(horizontal = 16.dp, vertical = 8.dp),
 					verticalArrangement = Arrangement.spacedBy(16.dp),
 				) {
-					NowPlayingHero(status = state.status)
+					NowPlayingHero(status = state.status, spotifyConnected = state.spotifyConnected)
 
 					Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 						if (state.spotifyConnected) {
@@ -174,7 +174,7 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun NowPlayingHero(status: NowPlayingStatus?) {
+private fun NowPlayingHero(status: NowPlayingStatus?, spotifyConnected: Boolean) {
 	Card(modifier = Modifier.fillMaxWidth()) {
 		Column(
 			modifier = Modifier
@@ -201,7 +201,8 @@ private fun NowPlayingHero(status: NowPlayingStatus?) {
 					modifier = Modifier.padding(top = 4.dp).semantics { heading() },
 				)
 				Text(
-					text = "Połącz Spotify albo wpisz utwór ręcznie — znajomi zobaczą, czego słuchasz.",
+					text = (if (spotifyConnected) "Włącz coś w Spotify" else "Połącz Spotify") +
+						" albo wpisz utwór ręcznie — znajomi zobaczą, czego słuchasz.",
 					style = MaterialTheme.typography.bodyMedium,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 					textAlign = TextAlign.Center,

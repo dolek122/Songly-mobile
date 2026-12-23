@@ -45,6 +45,7 @@ import com.songly.shared.model.BlockedUser
 import com.songly.shared.model.Friend
 import com.songly.shared.model.FriendNowPlaying
 import com.songly.shared.model.FriendRequest
+import com.songly.shared.model.FriendshipStatus
 import com.songly.shared.model.Genre
 import com.songly.shared.model.Page
 import com.songly.shared.model.Post
@@ -378,6 +379,10 @@ class SonglyApiClient internal constructor(
 	@Throws(Exception::class)
 	suspend fun unblockUser(userId: String) =
 		http.delete("$base/api/v1/blocks/$userId").ensureSuccessOrThrow()
+
+	@Throws(Exception::class)
+	suspend fun friendshipStatus(userId: String): String =
+		http.get("$base/api/v1/friends/$userId").decodeOrThrow<FriendshipStatus>().status
 
 	@Throws(Exception::class)
 	suspend fun isBlocking(userId: String): Boolean =

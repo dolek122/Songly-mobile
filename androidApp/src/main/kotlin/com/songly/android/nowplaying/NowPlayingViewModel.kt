@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.songly.shared.model.NowPlayingSettings
 import com.songly.shared.model.NowPlayingStatus
 import com.songly.shared.model.SonglyApiException
 import com.songly.shared.network.SonglyApiClient
@@ -24,12 +25,10 @@ data class NowPlayingUiState(
 	val statusMessage: String? = null,
 	val shareWithFriends: Boolean = true,
 	val editingManual: Boolean = false,
+	val spotifyConnected: Boolean = false,
 ) {
 	val canSetManual: Boolean
 		get() = title.isNotBlank() && !isBusy
-
-	val spotifyConnected: Boolean
-		get() = status?.provider == "spotify"
 }
 
 class NowPlayingViewModel(private val client: SonglyApiClient) : ViewModel() {
@@ -54,12 +53,12 @@ class NowPlayingViewModel(private val client: SonglyApiClient) : ViewModel() {
 		viewModelScope.launch {
 			try {
 				val read = readStatus()
-				val settings = client.nowPlayingSettings()
 				uiState = uiState.copy(
 					isLoading = false,
 					isRefreshing = false,
 					status = read.status,
-					shareWithFriends = settings.shareWithFriends,
+					shareWithFriends = read.settings.shareWithFriends,
+					spotifyConnected = read.spotifyConnected,
 					statusMessage = read.notice ?: uiState.statusMessage,
 				)
 				loaded = true
@@ -211,6 +210,7 @@ class NowPlayingViewModel(private val client: SonglyApiClient) : ViewModel() {
 				uiState = uiState.copy(
 					isBusy = false,
 					status = read.status,
+					spotifyConnected = read.spotifyConnected,
 					statusMessage = read.notice ?: successMessage,
 					editingManual = uiState.editingManual && !closeEditor,
 				)
@@ -220,13 +220,21 @@ class NowPlayingViewModel(private val client: SonglyApiClient) : ViewModel() {
 		}
 	}
 
-	private class StatusRead(val status: NowPlayingStatus?, val notice: String?)
+	private class StatusRead(val status: NowPlayingStatus?, val notice: String?, val settings: NowPlayingSettings) {
+		val spotifyConnected: Boolean
+			get() = settings.spotifyConnected || status?.provider == "spotify"
+	}
 
-	private suspend fun readStatus(): StatusRead = try {
-		StatusRead(client.nowPlaying(), null)
-	} catch (e: SonglyApiException) {
-		if (e.error?.code != "PROVIDER_REAUTHORIZATION_REQUIRED") throw e
-		StatusRead(null, e.error?.message ?: "Utracono dostęp do Spotify. Połącz konto ponownie.")
+	private suspend fun readStatus(): StatusRead {
+		var notice: String? = null
+		val status = try {
+			client.nowPlaying()
+		} catch (e: SonglyApiException) {
+			if (e.error?.code != "PROVIDER_REAUTHORIZATION_REQUIRED") throw e
+			notice = e.error?.message ?: "Utracono dostęp do Spotify. Połącz konto ponownie."
+			null
+		}
+		return StatusRead(status, notice, client.nowPlayingSettings())
 	}
 
 	private fun errorText(e: Exception, action: String): String = when (e) {
