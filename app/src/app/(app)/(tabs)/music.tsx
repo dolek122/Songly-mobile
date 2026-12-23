@@ -17,19 +17,26 @@ import { colors, radius, spacing } from '../../../ui/theme';
 
 const SPOTIFY_REDIRECT = 'songly://now-playing/spotify';
 
-type StatusRead = { status: NowPlayingStatus | null; notice: string | null; shareWithFriends: boolean };
+type CurrentStatus = { status: NowPlayingStatus | null; notice: string | null };
+type StatusRead = CurrentStatus & { shareWithFriends: boolean; spotifyConnected: boolean };
 
-async function readStatus(): Promise<StatusRead> {
-  const settings = api.nowPlayingSettings();
-  let status: NowPlayingStatus | null = null;
-  let notice: string | null = null;
+async function readCurrent(): Promise<CurrentStatus> {
   try {
-    status = await api.nowPlaying();
+    return { status: await api.nowPlaying(), notice: null };
   } catch (e) {
     if (!hasErrorCode(e, 'PROVIDER_REAUTHORIZATION_REQUIRED')) throw e;
-    notice = isApiError(e) && e.body?.message ? e.body.message : 'Utracono dostęp do Spotify. Połącz konto ponownie.';
+    const notice = isApiError(e) && e.body?.message ? e.body.message : 'Utracono dostęp do Spotify. Połącz konto ponownie.';
+    return { status: null, notice };
   }
-  return { status, notice, shareWithFriends: (await settings).shareWithFriends };
+}
+
+async function readStatus(): Promise<StatusRead> {
+  const [current, settings] = await Promise.all([readCurrent(), api.nowPlayingSettings()]);
+  return {
+    ...current,
+    shareWithFriends: settings.shareWithFriends,
+    spotifyConnected: !current.notice && (settings.spotifyConnected || current.status?.provider === 'spotify'),
+  };
 }
 
 function connectErrorText(code: string | null | undefined): string | null {
@@ -176,8 +183,7 @@ export default function MusicScreen() {
     );
   }
 
-  const { status, shareWithFriends } = query.data;
-  const spotifyConnected = status?.provider === 'spotify';
+  const { status, shareWithFriends, spotifyConnected } = query.data;
 
   return (
     <View style={{ flex: 1 }}>
@@ -188,7 +194,7 @@ export default function MusicScreen() {
           <RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.green} colors={[colors.green]} />
         }
       >
-        <NowPlayingHero status={status} />
+        <NowPlayingHero status={status} spotifyConnected={spotifyConnected} />
 
         {spotifyConnected ? (
           <Button kind="secondary" icon="link-off" label="Rozłącz Spotify" disabled={busy} onPress={() => run('Odłączono Spotify', 'odłączyć Spotify', () => api.disconnectSpotify())} />
@@ -245,7 +251,7 @@ export default function MusicScreen() {
   );
 }
 
-function NowPlayingHero({ status }: { status: NowPlayingStatus | null }) {
+function NowPlayingHero({ status, spotifyConnected }: { status: NowPlayingStatus | null; spotifyConnected: boolean }) {
   return (
     <View
       style={{
@@ -268,7 +274,7 @@ function NowPlayingHero({ status }: { status: NowPlayingStatus | null }) {
             Nic teraz nie gra
           </T>
           <T color={colors.textSecondary} style={{ textAlign: 'center', marginTop: spacing.xs }}>
-            Połącz Spotify albo wpisz utwór ręcznie — znajomi zobaczą, czego słuchasz.
+            {spotifyConnected ? 'Włącz coś w Spotify' : 'Połącz Spotify'} albo wpisz utwór ręcznie — znajomi zobaczą, czego słuchasz.
           </T>
         </>
       ) : (

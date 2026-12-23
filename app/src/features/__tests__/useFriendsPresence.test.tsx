@@ -1,4 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { api } from '../../api/client';
 import type { FriendsPresence } from '../../lib/presence';
@@ -94,5 +95,37 @@ describe('strumień „Znajomi teraz”', () => {
     await wait(1_000);
     expect(mockStream).toHaveBeenCalledTimes(2);
     expect(presence.live).toBe(true);
+  });
+
+  it('w tle zamyka strumień, a po powrocie łączy od nowa i nie gubi listy', async () => {
+    const appState = jest.spyOn(AppState, 'addEventListener');
+    const signals: AbortSignal[] = [];
+    mockStream.mockImplementation(async (_url, init) => {
+      signals.push(init.signal);
+      return openStream(init.signal).response;
+    });
+    (api.friendsNowPlaying as jest.Mock).mockResolvedValueOnce([{ userId: 'ola', displayName: 'Ola', status: null }]);
+    await mount();
+    const switchTo = (state: AppStateStatus) =>
+      act(async () => {
+        appState.mock.calls.forEach(([, listener]) => (listener as (s: AppStateStatus) => void)(state));
+        await jest.advanceTimersByTimeAsync(0);
+      });
+    expect(presence.live).toBe(true);
+
+    await switchTo('inactive');
+    expect(signals[0].aborted).toBe(false);
+
+    await switchTo('background');
+    expect(signals[0].aborted).toBe(true);
+    expect(presence.live).toBe(false);
+    expect(presence.friends).toHaveLength(1);
+    await wait(120_000);
+    expect(mockStream).toHaveBeenCalledTimes(1);
+
+    await switchTo('active');
+    expect(mockStream).toHaveBeenCalledTimes(2);
+    expect(presence.live).toBe(true);
+    appState.mockRestore();
   });
 });

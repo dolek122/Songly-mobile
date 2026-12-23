@@ -67,6 +67,34 @@ class UserProfileBlockTest {
 		assertFalse(viewModel.uiState.blocked)
 	}
 
+	private fun profileWithFriendship(status: String): UserProfileUiState {
+		val backend = backend().withProfile().apply {
+			on(HttpMethod.Get, "/api/v1/blocks/u2") { """{"blocked":false}""" }
+			on(HttpMethod.Get, "/api/v1/friends/u2") { """{"status":"$status"}""" }
+		}
+		val viewModel = UserProfileViewModel(backend.client(), "u2")
+		viewModel.load()
+		awaitUntil { !viewModel.uiState.isLoading }
+		return viewModel.uiState
+	}
+
+	@Test
+	fun friendIsNotOfferedAnotherInvitation() {
+		val friend = profileWithFriendship("FRIENDS")
+		assertTrue(friend.inviteSent)
+		assertEquals("Jesteście znajomymi", friend.inviteMessage)
+
+		val invited = profileWithFriendship("REQUEST_SENT")
+		assertTrue(invited.inviteSent)
+		assertNull(invited.inviteMessage)
+
+		val inviting = profileWithFriendship("REQUEST_RECEIVED")
+		assertFalse(inviting.inviteSent)
+		assertTrue(inviting.inviteReceived)
+
+		assertFalse(profileWithFriendship("NONE").inviteSent)
+	}
+
 	@Test
 	fun ownProfileDoesNotAskAboutBlock() {
 		val backend = FakeBackend().apply {

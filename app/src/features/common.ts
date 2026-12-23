@@ -18,6 +18,14 @@ export function useMe() {
   return useQuery({ queryKey: ['me'], queryFn: () => api.myProfile(), staleTime: 5 * 60_000 });
 }
 
+export function useGenres() {
+  return useQuery({
+    queryKey: ['genres'],
+    queryFn: async () => (await api.genres(0, 100)).content,
+    staleTime: 60 * 60_000,
+  });
+}
+
 export function useMyUserId(): string | undefined {
   return useMe().data?.userId;
 }

@@ -43,7 +43,7 @@ data class FriendNowPlaying(
 )
 
 @Serializable
-data class NowPlayingSettings(val shareWithFriends: Boolean)
+data class NowPlayingSettings(val shareWithFriends: Boolean, val spotifyConnected: Boolean = false)
 
 @Serializable
 data class UpdateNowPlayingSettingsRequest(val shareWithFriends: Boolean)

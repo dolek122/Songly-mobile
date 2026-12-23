@@ -27,6 +27,9 @@ data class FriendRequest(
 data class SendFriendRequestRequest(val addresseeId: String)
 
 @Serializable
+data class FriendshipStatus(val status: String)
+
+@Serializable
 data class BlockStatus(val blocked: Boolean)
 
 @Serializable

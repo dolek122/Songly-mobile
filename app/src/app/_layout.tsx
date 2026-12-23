@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { enableScreens } from 'react-native-screens';
 
+import { refreshQueriesOnForeground } from '../lib/appState';
 import { SessionProvider, useSession } from '../session/SessionProvider';
 import { Backdrop } from '../ui/components';
 import { ToastProvider } from '../ui/overlays';
@@ -18,6 +19,8 @@ void SplashScreen.preventAutoHideAsync();
 if (Platform.OS === 'web') enableScreens(true);
 
 export default function RootLayout() {
+  useEffect(refreshQueriesOnForeground, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
