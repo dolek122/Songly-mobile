@@ -1,18 +1,32 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { errorMessage } from '../../../api/errors';
-import { useMe } from '../../../features/common';
+import type { NowPlayingStatus } from '../../../api/models';
+import { useMe, useMyGenres } from '../../../features/common';
+import { useMyNowPlaying } from '../../../features/nowPlaying';
 import { isDefaultDisplayName } from '../../../features/profile';
 import { useSession } from '../../../session/SessionProvider';
-import { Avatar, Button, Card, Header, Loader, NavigationRow, Row, T } from '../../../ui/components';
+import { Button, Card, Header, Icon, Loader, NavigationRow, onTint, Row, SectionTitle, T, Tags } from '../../../ui/components';
+import { Cover } from '../../../ui/Cover';
 import { confirm } from '../../../ui/overlays';
-import { colors, spacing } from '../../../ui/theme';
+import { ProfileHeader } from '../../../ui/ProfileHeader';
+import { colors, radius, spacing } from '../../../ui/theme';
 
 export default function ProfileHubScreen() {
   const me = useMe();
   const { gate, signOut } = useSession();
   const profile = me.data;
+  const genres = useMyGenres();
+  const nowPlaying = useMyNowPlaying();
+
+  useFocusEffect(
+    useCallback(() => {
+      void nowPlaying.refetch();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
 
   const logout = () =>
     confirm({ title: 'Wylogować się?', confirmLabel: 'Wyloguj się', destructive: false, onConfirm: () => signOut() });
@@ -21,30 +35,18 @@ export default function ProfileHubScreen() {
     <View style={{ flex: 1 }}>
       <Header title="Profil" large />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
-        <Row gap={spacing.lg} style={{ alignItems: 'center' }}>
-          <Avatar name={profile?.displayName ?? ''} url={profile?.avatarUrl} size={88} />
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            {profile ? (
-              <>
-                <T variant="headlineSmall" numberOfLines={2}>
-                  {profile.displayName}
-                </T>
-                {profile.bio ? (
-                  <T color={colors.textSecondary} numberOfLines={3}>
-                    {profile.bio}
-                  </T>
-                ) : null}
-              </>
-            ) : me.isPending ? (
-              <Loader size="small" />
-            ) : (
-              <>
-                <T color={colors.error}>{errorMessage(me.error, 'Nie udało się wczytać profilu')}</T>
-                <Button kind="text" label="Spróbuj ponownie" onPress={() => me.refetch()} style={{ alignSelf: 'flex-start' }} />
-              </>
-            )}
-          </View>
-        </Row>
+        {profile ? (
+          <ProfileHeader profile={profile}>
+            <Button kind="secondary" tone={onTint} icon="edit" label="Edytuj profil" onPress={() => router.push('/edit-profile')} />
+          </ProfileHeader>
+        ) : me.isPending ? (
+          <Loader />
+        ) : (
+          <>
+            <T color={colors.error}>{errorMessage(me.error, 'Nie udało się wczytać profilu')}</T>
+            <Button kind="text" label="Spróbuj ponownie" onPress={() => me.refetch()} style={{ alignSelf: 'flex-start' }} />
+          </>
+        )}
 
         {profile && isDefaultDisplayName(profile.displayName) ? (
           <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
@@ -53,13 +55,20 @@ export default function ProfileHubScreen() {
           </Card>
         ) : null}
 
-        <Button
-          kind="secondary"
-          icon="edit"
-          label="Edytuj profil"
-          onPress={() => router.push('/edit-profile')}
-          style={{ marginVertical: spacing.md }}
-        />
+        {nowPlaying.data ? <NowPlayingCard status={nowPlaying.data.status} /> : null}
+
+        {genres.data ? (
+          <>
+            <SectionTitle>Ulubione gatunki</SectionTitle>
+            {genres.data.length > 0 ? (
+              <Tags items={genres.data} />
+            ) : (
+              <T color={colors.textSecondary}>Dodaj gatunki w edycji profilu, a dopasujemy Ci ludzi o podobnym guście.</T>
+            )}
+          </>
+        ) : null}
+
+        <SectionTitle>Ustawienia</SectionTitle>
         <NavigationRow
           icon="mail-outline"
           title="Powiadomienia e-mail"
@@ -77,5 +86,32 @@ export default function ProfileHubScreen() {
         <NavigationRow icon="logout" title="Wyloguj się" onPress={logout} tint={colors.error} chevron={false} />
       </ScrollView>
     </View>
+  );
+}
+
+function NowPlayingCard({ status }: { status: NowPlayingStatus | null }) {
+  const title = status?.title ?? 'Nic teraz nie gra';
+  const subtitle = status ? [status.artist, status.playing ? null : 'wstrzymane'].filter(Boolean).join(' · ') : 'Ustaw, czego słuchasz';
+  return (
+    <Card
+      onPress={() => router.navigate('/music')}
+      accessibilityLabel={`Teraz słuchasz: ${title}. ${subtitle}`}
+      style={{ marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.lg }}
+    >
+      <Row>
+        <Cover imageUrl={status?.imageUrl} title={status?.title ?? ''} style={{ width: 64, height: 64, borderRadius: radius.sm }} />
+        <View style={{ flex: 1 }}>
+          <T variant="titleMedium" numberOfLines={1}>
+            {title}
+          </T>
+          {subtitle ? (
+            <T variant="bodySmall" color={colors.textSecondary} numberOfLines={1}>
+              {subtitle}
+            </T>
+          ) : null}
+        </View>
+        <Icon name="chevron-right" color={colors.textSecondary} />
+      </Row>
+    </Card>
   );
 }

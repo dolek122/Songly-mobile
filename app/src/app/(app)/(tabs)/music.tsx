@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,8 +8,9 @@ import { RefreshControl, ScrollView, StyleSheet, Switch, useWindowDimensions, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../../api/client';
-import { errorMessage, hasErrorCode, isApiError } from '../../../api/errors';
+import { errorMessage, isApiError } from '../../../api/errors';
 import { providerLabel, type NowPlayingStatus } from '../../../api/models';
+import { MY_NOW_PLAYING, readStatus, useMyNowPlaying, type StatusRead } from '../../../features/nowPlaying';
 import { useCoverPalette } from '../../../features/useCoverPalette';
 import { withAlpha, type CoverPalette } from '../../../lib/coverColors';
 import type { SpotifyConnectResult } from '../../../lib/links';
@@ -22,28 +23,6 @@ import { tabBarStyle } from '../../../ui/tabBar';
 import { colors, spacing } from '../../../ui/theme';
 
 const SPOTIFY_REDIRECT = 'songly://now-playing/spotify';
-
-type CurrentStatus = { status: NowPlayingStatus | null; notice: string | null };
-type StatusRead = CurrentStatus & { shareWithFriends: boolean; spotifyConnected: boolean };
-
-async function readCurrent(): Promise<CurrentStatus> {
-  try {
-    return { status: await api.nowPlaying(), notice: null };
-  } catch (e) {
-    if (!hasErrorCode(e, 'PROVIDER_REAUTHORIZATION_REQUIRED')) throw e;
-    const notice = isApiError(e) && e.body?.message ? e.body.message : 'Utracono dostęp do Spotify. Połącz konto ponownie.';
-    return { status: null, notice };
-  }
-}
-
-async function readStatus(): Promise<StatusRead> {
-  const [current, settings] = await Promise.all([readCurrent(), api.nowPlayingSettings()]);
-  return {
-    ...current,
-    shareWithFriends: settings.shareWithFriends,
-    spotifyConnected: !current.notice && (settings.spotifyConnected || current.status?.provider === 'spotify'),
-  };
-}
 
 function connectErrorText(code: string | null | undefined): string | null {
   switch (code) {
@@ -63,7 +42,7 @@ export default function MusicScreen() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const links = usePendingLinks();
-  const query = useQuery({ queryKey: ['now-playing', 'me'], queryFn: readStatus });
+  const query = useMyNowPlaying();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const status = query.data?.status ?? null;
@@ -96,7 +75,7 @@ export default function MusicScreen() {
 
   const afterChange = async (success: string) => {
     const read = await readStatus();
-    queryClient.setQueryData(['now-playing', 'me'], read);
+    queryClient.setQueryData(MY_NOW_PLAYING, read);
     void queryClient.invalidateQueries({ queryKey: ['now-playing', 'friends'] });
     toast(read.notice ?? success);
   };
@@ -170,13 +149,13 @@ export default function MusicScreen() {
   const setShare = async (share: boolean) => {
     if (busy || !query.data) return;
     const previous = query.data;
-    queryClient.setQueryData<StatusRead>(['now-playing', 'me'], { ...previous, shareWithFriends: share });
+    queryClient.setQueryData<StatusRead>(MY_NOW_PLAYING, { ...previous, shareWithFriends: share });
     setBusy(true);
     try {
       await api.updateNowPlayingSettings(share);
       toast(share ? 'Znajomi widzą Twój status' : 'Status ukryty przed znajomymi');
     } catch (e) {
-      queryClient.setQueryData(['now-playing', 'me'], previous);
+      queryClient.setQueryData(MY_NOW_PLAYING, previous);
       toast(errorMessage(e, 'Nie udało się zmienić widoczności'));
     } finally {
       setBusy(false);

@@ -4,6 +4,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { api } from '../../api/client';
 import MusicScreen from '../../app/(app)/(tabs)/music';
+import ProfileHubScreen from '../../app/(app)/(tabs)/profile';
 import MatchesScreen from '../../app/(app)/matches';
 import UserProfileScreen from '../../app/(app)/user/[id]';
 import GenreOnboardingScreen from '../../app/onboarding';
@@ -36,6 +37,7 @@ jest.mock('../../api/client', () => {
     api: {
       currentUserId: jest.fn(async () => 'ja'),
       myProfile: jest.fn(async () => ({ userId: 'ja', displayName: 'Ja' })),
+      myFavoriteGenres: jest.fn(async () => [{ id: 'g1', name: 'Jazz' }]),
       genres: jest.fn(async () => page([{ id: 'g1', name: 'Jazz' }])),
       setFavoriteGenres: jest.fn(async () => undefined),
       matches: jest.fn(async () =>
@@ -136,6 +138,21 @@ describe('ekrany', () => {
     await show(<UserProfileScreen />);
     expect(text()).toContain(visible);
     expect(text()).not.toContain(hidden);
+  });
+
+  it('własny profil pokazuje gatunki i to, czego teraz słucham', async () => {
+    mocked.nowPlaying.mockResolvedValueOnce({ provider: 'manual', title: 'So What', artist: 'Miles Davis', playing: true });
+    await show(<ProfileHubScreen />);
+    expect(text()).toContain('Jazz');
+    expect(text()).toContain('So What');
+    expect(text()).toContain('Miles Davis');
+  });
+
+  it('własny profil bez statusu i gatunków podpowiada, co zrobić', async () => {
+    mocked.myFavoriteGenres.mockResolvedValueOnce([]);
+    await show(<ProfileHubScreen />);
+    expect(text()).toContain('Nic teraz nie gra');
+    expect(text()).toContain('Dodaj gatunki w edycji profilu');
   });
 
   it('wysłane zaproszenie zmienia przycisk w informację', async () => {

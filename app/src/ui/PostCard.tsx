@@ -46,7 +46,7 @@ export const PostCard = memo(function PostCard({
           accessibilityHint="Otwórz profil"
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
         >
-          <Avatar name={post.authorDisplayName} url={post.authorAvatarUrl} size={40} background={colors.background} />
+          <Avatar userId={post.authorId} name={post.authorDisplayName} url={post.authorAvatarUrl} size={40} background={colors.background} />
           <View style={{ flex: 1 }}>
             <T variant="titleSmall" numberOfLines={1}>
               {post.authorDisplayName}

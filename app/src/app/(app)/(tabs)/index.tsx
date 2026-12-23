@@ -196,7 +196,7 @@ function ListeningFriend({ friend }: { friend: FriendNowPlaying }) {
     >
       <Cover imageUrl={friend.status?.imageUrl} title={track} style={{ width: TILE, height: TILE, borderRadius: radius.md }} />
       <View style={{ position: 'absolute', left: spacing.sm, top: TILE - 48, padding: 2, borderRadius: 20, backgroundColor: colors.background }}>
-        <Avatar name={name} url={friend.avatarUrl} size={36} background={colors.background} />
+        <Avatar userId={friend.userId} name={name} url={friend.avatarUrl} size={36} background={colors.background} />
       </View>
       <T variant="titleSmall" numberOfLines={1} style={{ marginTop: spacing.sm }}>
         {track}

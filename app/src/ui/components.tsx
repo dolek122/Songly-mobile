@@ -126,12 +126,15 @@ export function Backdrop({ children, style }: { children: ReactNode; style?: Sty
 // --- avatar ---
 
 export function Avatar({
+  userId,
   name,
   url,
   size = 40,
-  background = tintFor(name),
+  background = tintFor(userId),
   style,
 }: {
+  /** Wyznacza kolor, ten sam we wszystkich miejscach, gdzie widać tę osobę. */
+  userId: string;
   name: string;
   url?: string | null;
   size?: number;
@@ -160,6 +163,9 @@ export function Avatar({
 }
 
 // --- przyciski ---
+
+/** Drugorzędny przycisk na pastelowej karcie, na której szary byłby nieczytelny. */
+export const onTint = { background: colors.background, foreground: colors.text } as const;
 
 type ButtonKind = 'primary' | 'secondary' | 'text' | 'danger' | 'dangerText';
 
@@ -602,6 +608,22 @@ export function Pill({
         {label}
       </T>
     </Pressable>
+  );
+}
+
+/** Kolorowe etykiety tylko do czytania, np. ulubione gatunki. `background` zastępuje kolor na barwnej karcie. */
+export function Tags({ items, background }: { items: { id: string; name: string }[]; background?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      {items.map((item) => (
+        <View
+          key={item.id}
+          style={{ borderRadius: radius.pill, backgroundColor: background ?? tintFor(item.id), paddingHorizontal: spacing.md, paddingVertical: 6 }}
+        >
+          <T variant="labelLarge">{item.name}</T>
+        </View>
+      ))}
+    </View>
   );
 }
 

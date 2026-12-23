@@ -29,6 +29,7 @@ import {
   IconButton,
   KeyboardAware,
   ListFooter,
+  onTint,
   Pill,
   Row,
   T,
@@ -36,7 +37,7 @@ import {
 } from '../../../ui/components';
 import { ActionSheet, Dialog, useToast } from '../../../ui/overlays';
 import { PersonRow } from '../../../ui/PersonRow';
-import { colors, spacing } from '../../../ui/theme';
+import { colors, radius, spacing, tintFor } from '../../../ui/theme';
 
 type Tab = 'POSTS' | 'MEMBERS' | 'MODERATION';
 const BAN_DURATIONS: (number | null)[] = [1, 7, 30, null];
@@ -129,26 +130,28 @@ export default function CommunityDetailScreen() {
 
   const header: ReactElement = (
     <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
-      <Row style={{ alignItems: 'flex-start' }}>
-        <CommunityTile name={c.name} size={64} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <T variant="headlineSmall">{c.name}</T>
+      <Card style={{ backgroundColor: tintFor(c.id), borderRadius: radius.lg, gap: spacing.md }}>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <CommunityTile name={c.name} size={64} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T variant="headlineSmall">{c.name}</T>
+            <T variant="bodySmall" color={colors.textSecondary}>
+              {membersLabel(c.memberCount)}
+              {c.ownerDisplayName ? ` · założyciel: ${c.ownerDisplayName}` : ''}
+            </T>
+          </View>
+        </Row>
+        {c.description ? <T>{c.description}</T> : null}
+        {isCommunityOwner(c) ? (
           <T variant="bodySmall" color={colors.textSecondary}>
-            {membersLabel(c.memberCount)}
-            {c.ownerDisplayName ? ` · założyciel: ${c.ownerDisplayName}` : ''}
+            Jesteś właścicielem tej społeczności.
           </T>
-        </View>
-      </Row>
-      {c.description ? <T>{c.description}</T> : null}
-      {isCommunityOwner(c) ? (
-        <T variant="bodySmall" color={colors.textSecondary}>
-          Jesteś właścicielem tej społeczności.
-        </T>
-      ) : isCommunityMember(c) ? (
-        <Button kind="secondary" label={busy ? '…' : 'Opuść społeczność'} disabled={busy} onPress={toggleMembership} style={{ alignSelf: 'flex-start' }} />
-      ) : !banned ? (
-        <Button label={busy ? '…' : 'Dołącz'} disabled={busy} onPress={toggleMembership} style={{ alignSelf: 'flex-start' }} />
-      ) : null}
+        ) : isCommunityMember(c) ? (
+          <Button kind="secondary" tone={onTint} label={busy ? '…' : 'Opuść społeczność'} disabled={busy} onPress={toggleMembership} style={{ alignSelf: 'flex-start' }} />
+        ) : !banned ? (
+          <Button label={busy ? '…' : 'Dołącz'} disabled={busy} onPress={toggleMembership} style={{ alignSelf: 'flex-start' }} />
+        ) : null}
+      </Card>
       <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
         <Pill label="Posty" selected={tab === 'POSTS'} onPress={() => setTab('POSTS')} />
         <Pill label={`Członkowie (${c.memberCount})`} selected={tab === 'MEMBERS'} onPress={() => setTab('MEMBERS')} />
@@ -196,6 +199,7 @@ export default function CommunityDetailScreen() {
           const canManageRole = isCommunityOwner(c) && !owner;
           return (
             <PersonRow
+              userId={item.userId}
               name={item.displayName}
               avatarUrl={item.avatarUrl}
               subtitle={[
