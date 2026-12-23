@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { errorMessage, hasErrorCode } from '../../api/errors';
@@ -14,6 +14,7 @@ import {
   Centered,
   ErrorText,
   Header,
+  KeyboardAware,
   Pill,
   Row,
   SectionTitle,
@@ -159,7 +160,7 @@ function EditProfileForm({ data, onProfileChanged }: { data: EditData; onProfile
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
         <Row gap={spacing.lg} style={{ alignItems: 'center' }}>
           <Avatar name={displayName || profile.displayName} url={profile.avatarUrl} size={88} />
@@ -267,7 +268,7 @@ function EditProfileForm({ data, onProfileChanged }: { data: EditData; onProfile
         }}
       />
       ) : null}
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }
 

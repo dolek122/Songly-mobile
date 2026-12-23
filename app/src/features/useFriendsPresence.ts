@@ -8,6 +8,8 @@ import type { FriendNowPlaying } from '../api/models';
 import { applyPresenceChange, presenceProblemFor, reconnectDelayMs, type FriendsPresence, type PresenceProblem } from '../lib/presence';
 import { createSseParser } from '../lib/sse';
 
+const STREAM_IDLE_TIMEOUT_MS = 60_000;
+
 class StreamStatusError extends Error {
   /** retryNow: token właśnie odświeżony — łączymy od razu, bez czekania. */
   constructor(
@@ -34,33 +36,44 @@ export function useFriendsPresence(): FriendsPresence & { connecting: boolean } 
       let controller: AbortController | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
       let attempt = 0;
-      let refreshed = false;
       let friends: FriendNowPlaying[] = [];
 
       const publish = (next: FriendsPresence) => {
         if (!cancelled) setState(next);
       };
 
+      const streamOnce = async (mayRefresh: boolean) => {
+        const current = new AbortController();
+        controller = current;
+        let idleTimer: ReturnType<typeof setTimeout> | undefined;
+        const noteActivity = () => {
+          clearTimeout(idleTimer);
+          idleTimer = setTimeout(() => current.abort(), STREAM_IDLE_TIMEOUT_MS);
+        };
+        noteActivity();
+        try {
+          await readStream(current, mayRefresh, noteActivity);
+        } finally {
+          clearTimeout(idleTimer);
+        }
+      };
 
-      const streamOnce = async () => {
+      const readStream = async (current: AbortController, mayRefresh: boolean, noteActivity: () => void) => {
         const tokens = await api.http.storage.getTokens();
-        controller = new AbortController();
         const response = await streamingFetch(api.nowPlayingStreamUrl(), {
           headers: {
             Accept: 'text/event-stream',
             ...(tokens ? { Authorization: `Bearer ${tokens.accessToken}` } : {}),
           },
-          signal: controller.signal,
+          signal: current.signal,
         });
         if (!response.ok || !response.body) {
-          if (response.status === 401 && !refreshed && (await api.http.refreshTokens(tokens).catch(() => null))) {
-            refreshed = true;
+          if (response.status === 401 && mayRefresh && (await api.http.refreshTokens(tokens).catch(() => null))) {
             throw new StreamStatusError(401, true);
           }
           throw new StreamStatusError(response.status);
         }
         attempt = 0;
-        refreshed = false;
 
         // Strumień jest otwarty, zanim pobierzemy migawkę: zmiany, które przyjdą w międzyczasie,
         // czekają w kolejce i trafiają na migawkę — nic nie ginie między jednym a drugim.
@@ -86,6 +99,7 @@ export function useFriendsPresence(): FriendsPresence & { connecting: boolean } 
           for (;;) {
             const { done, value } = await reader.read();
             if (done || cancelled) return;
+            noteActivity();
             parser.push(value);
           }
         })();
@@ -94,7 +108,7 @@ export function useFriendsPresence(): FriendsPresence & { connecting: boolean } 
         try {
           snapshot = await api.friendsNowPlaying();
         } catch (e) {
-          controller.abort();
+          current.abort();
           await pump.catch(() => undefined);
           throw e;
         }
@@ -104,19 +118,19 @@ export function useFriendsPresence(): FriendsPresence & { connecting: boolean } 
         await pump;
       };
 
-      const connect = async () => {
+      const connect = async (mayRefresh = true) => {
         timer = null;
         let problem: PresenceProblem = 'CONNECTION';
         try {
-          await streamOnce();
+          await streamOnce(mayRefresh);
         } catch (e) {
-          if (e instanceof StreamStatusError && e.retryNow && !cancelled) return void connect();
+          if (e instanceof StreamStatusError && e.retryNow && !cancelled) return void connect(false);
           if (e instanceof StreamStatusError) problem = presenceProblemFor(e.status);
           else if (isApiError(e)) problem = presenceProblemFor(e.status);
         }
         if (cancelled) return;
         publish({ friends, live: false, problem });
-        timer = setTimeout(connect, reconnectDelayMs(attempt));
+        timer = setTimeout(() => void connect(), reconnectDelayMs(attempt));
         attempt++;
       };
 

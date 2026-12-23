@@ -27,6 +27,7 @@ import {
   ErrorText,
   Header,
   IconButton,
+  KeyboardAware,
   ListFooter,
   Pill,
   Row,
@@ -229,7 +230,7 @@ export default function CommunityDetailScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <KeyboardAware>
       <Header
         title=""
         back
@@ -280,7 +281,7 @@ export default function CommunityDetailScreen() {
           toast(`Zbanowano: ${member.displayName}`);
         }}
       />
-    </View>
+    </KeyboardAware>
   );
 }
 

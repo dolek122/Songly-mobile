@@ -16,6 +16,8 @@ const json = (status: number, body?: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+const wrongPassword = { code: 'INVALID_CREDENTIALS', message: 'Nieprawidłowy e-mail lub hasło', timestamp: 't', path: '/x' };
+
 type Call = { url: string; method: string; auth?: string; body?: string };
 
 function setup(handler: (call: Call) => Response | Promise<Response>) {
@@ -54,6 +56,26 @@ describe('HttpClient', () => {
     expect(await storage.getTokens()).toEqual(tokens(2));
   });
 
+  it.each([403, 404, 429, 500, 502, 503])('odświeżenie zakończone HTTP %d nie kończy sesji', async (status) => {
+    const { http, storage } = setup((call) => json(call.url.endsWith('/auth/refresh') ? status : 401));
+    await storage.saveTokens(tokens(1));
+    const expired = jest.fn();
+    http.onSessionExpired(expired);
+    await expect(http.request('GET', '/api/v1/feed')).rejects.toMatchObject({ name: 'ApiError', status });
+    expect(expired).not.toHaveBeenCalled();
+    expect(await storage.getTokens()).toEqual(tokens(1));
+  });
+
+  it.each([400, 401])('refresh token odrzucony kodem HTTP %d kończy sesję', async (status) => {
+    const { http, storage } = setup((call) => json(call.url.endsWith('/auth/refresh') ? status : 401));
+    await storage.saveTokens(tokens(1));
+    const expired = jest.fn();
+    http.onSessionExpired(expired);
+    await expect(http.request('GET', '/api/v1/feed')).rejects.toBeInstanceOf(SessionExpiredError);
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect(await storage.getTokens()).toBeNull();
+  });
+
   it('równoległe żądania dzielą jedno odświeżenie (refresh token jest jednorazowy)', async () => {
     let refreshes = 0;
     const { http, storage } = setup(async (call) => {
@@ -77,6 +99,30 @@ describe('HttpClient', () => {
     await expect(http.request('GET', '/api/v1/feed')).rejects.toBeInstanceOf(SessionExpiredError);
     expect(await storage.getTokens()).toBeNull();
     expect(expired).toHaveBeenCalledTimes(1);
+  });
+
+  it('błędne hasło przy zmianie hasła to nie koniec sesji i nie zużywa refresh tokenu', async () => {
+    const { http, storage, calls } = setup(() => json(401, wrongPassword));
+    await storage.saveTokens(tokens(1));
+    const expired = jest.fn();
+    http.onSessionExpired(expired);
+    await expect(http.send('PUT', '/api/v1/auth/password', { body: {} })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(calls).toHaveLength(1);
+    expect(expired).not.toHaveBeenCalled();
+    expect(await storage.getTokens()).toEqual(tokens(1));
+  });
+
+  it('błędne hasło po odświeżeniu wygasłego tokenu też nie kończy sesji', async () => {
+    const { http, storage } = setup((call) => {
+      if (call.url.endsWith('/auth/refresh')) return json(200, tokens(2));
+      return call.auth === 'Bearer access-2' ? json(401, wrongPassword) : json(401);
+    });
+    await storage.saveTokens(tokens(1));
+    const expired = jest.fn();
+    http.onSessionExpired(expired);
+    await expect(http.send('DELETE', '/api/v1/auth/me', { body: {} })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(expired).not.toHaveBeenCalled();
+    expect(await storage.getTokens()).toEqual(tokens(2));
   });
 
   it('błąd backendu niesie kod i komunikat', async () => {

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useId, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../../api/client';
@@ -11,7 +11,7 @@ import { relativeTime } from '../../../lib/relativeTime';
 import { usePagedList, useMyUserId } from '../../../features/common';
 import { postKeys, usePostActions } from '../../../features/posts';
 import { ReportDialog, reportThanks, type ReportTarget } from '../../../features/ReportDialog';
-import { Avatar, Button, Centered, Divider, ErrorText, Header, Icon, ListFooter, Loader, Row, T } from '../../../ui/components';
+import { Avatar, Button, Centered, Divider, ErrorText, Header, Icon, KeyboardAware, ListFooter, Loader, Row, T } from '../../../ui/components';
 import { confirm } from '../../../ui/overlays';
 import { colors, spacing } from '../../../ui/theme';
 
@@ -104,7 +104,7 @@ export default function CommentsScreen() {
     me != null && context.data != null && !canModerate && c.authorId !== me && !reported.has(c.id);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware>
       <Header title="Komentarze" back />
       {list.isLoading ? (
         <Centered />
@@ -208,7 +208,7 @@ export default function CommentsScreen() {
           setNotice(reportThanks(t.inCommunity));
         }}
       />
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }
 

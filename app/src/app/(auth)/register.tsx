@@ -4,12 +4,11 @@ import type { TextInputInstance } from 'react-native';
 
 import { api } from '../../api/client';
 import { errorMessage, hasErrorCode } from '../../api/errors';
+import { isValidPassword } from '../../features/profile';
 import { extractLinkToken } from '../../lib/links';
 import { useSession } from '../../session/SessionProvider';
 import { Button, CenteredScroll, ErrorText, SonglyLogo, T, TextField } from '../../ui/components';
 import { colors, spacing } from '../../ui/theme';
-
-const MIN_PASSWORD_LENGTH = 8;
 
 export default function RegisterScreen() {
   const session = useSession();
@@ -25,9 +24,9 @@ export default function RegisterScreen() {
   const passwordRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
 
-  const passwordTooShort = password !== '' && password.length < MIN_PASSWORD_LENGTH;
+  const passwordInvalid = password !== '' && !isValidPassword(password);
   const mismatch = confirm !== '' && confirm !== password;
-  const canSubmit = email.trim() !== '' && password.length >= MIN_PASSWORD_LENGTH && confirm === password && !submitting;
+  const canSubmit = email.trim() !== '' && isValidPassword(password) && confirm === password && !submitting;
   const canVerify = extractLinkToken(verificationInput) != null && !submitting;
   const fromLink = email.trim() === '';
 
@@ -172,7 +171,7 @@ export default function RegisterScreen() {
             secureTextEntry
             autoComplete="new-password"
             textContentType="newPassword"
-            error={passwordTooShort ? 'Hasło musi mieć co najmniej 8 znaków' : null}
+            error={passwordInvalid ? 'Hasło musi mieć od 8 do 72 znaków' : null}
             returnKeyType="next"
             onSubmitEditing={() => confirmRef.current?.focus()}
           />

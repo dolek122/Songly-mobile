@@ -28,7 +28,16 @@ async function sendToken(token: Notifications.DevicePushToken) {
   if (typeof token.data === 'string') await api.registerPushDevice(token.data, Platform.OS === 'ios' ? 'IOS' : 'ANDROID');
 }
 
+let forgetting: Promise<void> = Promise.resolve();
+
+export function forgetPushDevice(): Promise<void> {
+  if (!NOTIFICATIONS_AVAILABLE) return Promise.resolve();
+  forgetting = forgetting.then(() => Notifications.unregisterForNotificationsAsync()).catch(() => undefined);
+  return forgetting;
+}
+
 async function registerDevice() {
+  await forgetting;
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Powiadomienia',
