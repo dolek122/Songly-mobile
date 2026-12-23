@@ -2,6 +2,7 @@ import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-qu
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { api } from '../api/client';
+import { onSessionChangedInOtherTab } from '../api/tokenStorage';
 import { hasErrorCode, SessionExpiredError } from '../api/errors';
 import { forgetPushDevice } from '../features/push';
 import { feedCache, onboardingStore } from './storage';
@@ -130,6 +131,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       unsubscribe();
     };
   }, [toSignedOut]);
+
+  useEffect(() => onSessionChangedInOtherTab(() => window.location.reload()), []);
 
   useEffect(() => {
     if (status === 'signedIn') queueMicrotask(() => void resolveGate());

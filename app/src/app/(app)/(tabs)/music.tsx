@@ -4,7 +4,7 @@ import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../../../api/client';
@@ -21,6 +21,7 @@ import { wavesCover } from '../../../ui/Cover';
 import { Dialog, useToast } from '../../../ui/overlays';
 import { tabBarStyle } from '../../../ui/tabBar';
 import { colors, spacing } from '../../../ui/theme';
+import { useWideLayout } from '../../../ui/useWideLayout';
 
 const SPOTIFY_REDIRECT = 'songly://now-playing/spotify';
 
@@ -49,6 +50,7 @@ export default function MusicScreen() {
   const palette = useCoverPalette(status?.imageUrl);
   const focused = useIsFocused();
   const navigation = useNavigation();
+  const wide = useWideLayout();
   const { bottom: bottomInset } = useSafeAreaInsets();
 
   // Dolny pasek przyjmuje kolory okładki razem z ekranem.
@@ -58,9 +60,9 @@ export default function MusicScreen() {
     navigation.setOptions({
       tabBarActiveTintColor: palette.accent,
       tabBarInactiveTintColor: palette.muted,
-      tabBarStyle: tabBarStyle(bottomInset, palette.bar, palette.bar),
+      tabBarStyle: tabBarStyle(bottomInset, palette.bar, palette.bar, wide),
     });
-  }, [bottomInset, loaded, navigation, palette]);
+  }, [bottomInset, loaded, navigation, palette, wide]);
 
   useEffect(() => {
     if (query.data?.notice) toast(query.data.notice);
@@ -139,6 +141,11 @@ export default function MusicScreen() {
     } catch (e) {
       toast(errorMessage(e, 'Nie udało się połączyć ze Spotify'));
       setBusy(false);
+      return;
+    }
+    // W przeglądarce przechodzimy na stronę Spotify w tej samej karcie; wynik odbiera src/web/initialLink.
+    if (Platform.OS === 'web') {
+      window.location.assign(url);
       return;
     }
     setBusy(false);
@@ -308,7 +315,7 @@ function Hero({
   return (
     <View>
       <View style={{ height }}>
-        <Image source={imageUrl ? { uri: imageUrl } : wavesCover} style={{ width: '100%', height }} contentFit="cover" transition={150} accessible={false} />
+        <Image source={imageUrl ? { uri: imageUrl } : wavesCover} style={{ width: '100%', height }} contentFit="cover" contentPosition={imageUrl ? 'center' : 'bottom'} transition={150} accessible={false} />
         {imageUrl ? (
           // Zdjęcie bywa dowolne: przyciemnienie u góry chroni tytuł, a u dołu łączy okładkę z tłem.
           <View

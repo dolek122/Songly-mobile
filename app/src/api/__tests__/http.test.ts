@@ -56,6 +56,19 @@ describe('HttpClient', () => {
     expect(await storage.getTokens()).toEqual(tokens(2));
   });
 
+  it('nie zużywa refresh tokenu drugi raz, gdy inna karta odświeżyła go przed nami', async () => {
+    const { http, storage, calls } = setup((call) => (call.auth === 'Bearer access-2' ? json(200, { id: 'x' }) : json(401)));
+    await storage.saveTokens(tokens(1));
+    Object.assign(storage, {
+      exclusive: async <T>(action: () => Promise<T>) => {
+        await storage.saveTokens(tokens(2)); // inna karta skończyła, zanim dostaliśmy blokadę
+        return action();
+      },
+    });
+    await expect(http.request('GET', '/api/v1/profiles/me')).resolves.toEqual({ id: 'x' });
+    expect(calls.filter((c) => c.url.endsWith('/auth/refresh'))).toHaveLength(0);
+  });
+
   it.each([403, 404, 429, 500, 502, 503])('odświeżenie zakończone HTTP %d nie kończy sesji', async (status) => {
     const { http, storage } = setup((call) => json(call.url.endsWith('/auth/refresh') ? status : 401));
     await storage.saveTokens(tokens(1));

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readableOn } from '../../../lib/coverColors';
 import { tabBarStyle } from '../../../ui/tabBar';
 import { colors, fonts } from '../../../ui/theme';
+import { useWideLayout } from '../../../ui/useWideLayout';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -29,6 +30,7 @@ const icon = (filled: IconName, outlined: IconName) => {
 };
 
 export default function TabsLayout() {
+  const wide = useWideLayout();
   const insets = useSafeAreaInsets();
   return (
     <Tabs
@@ -37,7 +39,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
-        tabBarStyle: tabBarStyle(insets.bottom, colors.bar, colors.outlineVariant),
+        tabBarStyle: tabBarStyle(insets.bottom, colors.bar, colors.outlineVariant, wide),
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: 'transparent' },
       }}

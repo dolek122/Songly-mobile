@@ -28,9 +28,11 @@ import {
 import { Cover } from '../../../ui/Cover';
 import { useToast } from '../../../ui/overlays';
 import { colors, radius, spacing } from '../../../ui/theme';
+import { useWideLayout } from '../../../ui/useWideLayout';
 
 export default function FeedScreen() {
   const toast = useToast();
+  const wide = useWideLayout();
   const me = useMyUserId();
   const list = usePagedList(postKeys.feed, (page) => api.feed(page), (p: Post) => p.id, {
     errorAction: 'Nie udało się wczytać feedu',
@@ -79,7 +81,10 @@ export default function FeedScreen() {
   const posts = list.query.data ? list.items : offline || list.isLoading ? (snapshot?.posts ?? []) : [];
   const unreadCount = unread.data ?? 0;
 
-  const header = (
+  // W szerokim układzie logo, powiadomienia i nowy post są w menu z boku.
+  const header = wide ? (
+    <Header title="Główna" large />
+  ) : (
     <Header
       large
       title={
@@ -147,7 +152,7 @@ export default function FeedScreen() {
     <View style={{ flex: 1 }}>
       {header}
       {body}
-      <Fab icon="add" label="Nowy post" onPress={() => router.push('/new-post')} />
+      {wide ? null : <Fab icon="add" label="Nowy post" onPress={() => router.push('/new-post')} />}
       <ReportDialog
         target={reporting}
         onDismiss={() => setReporting(null)}
