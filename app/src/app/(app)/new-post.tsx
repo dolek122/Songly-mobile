@@ -2,14 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { api } from '../../api/client';
 import { errorMessage, hasErrorCode } from '../../api/errors';
 import type { PostImage } from '../../api/models';
 import { pickImage } from '../../features/images';
 import { postKeys } from '../../features/posts';
-import { Button, ErrorText, Header, Loader, Row, T, TextField } from '../../ui/components';
+import { Button, ErrorText, Header, KeyboardAware, Loader, Row, T, TextField } from '../../ui/components';
 import { colors, radius, spacing } from '../../ui/theme';
 
 const MAX_POST_LENGTH = 1000;
@@ -76,7 +76,7 @@ export default function CreatePostScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAware style={{ backgroundColor: colors.background }}>
       <Header
         title={communityId ? 'Nowy post w społeczności' : 'Nowy post'}
         actions={
@@ -126,6 +126,6 @@ export default function CreatePostScreen() {
         )}
         <ErrorText>{error}</ErrorText>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAware>
   );
 }

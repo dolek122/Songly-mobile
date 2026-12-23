@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Animated, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, T, type IconName } from './components';
+import { Icon, KeyboardAware, T, type IconName } from './components';
 import { colors, radius, spacing } from './theme';
 
 /** Okno dialogowe z treścią i przyciskami (AlertDialog z Compose). */
@@ -21,7 +21,7 @@ export function Dialog({
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <KeyboardAware>
         <Pressable
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: spacing.xl }}
           onPress={onDismiss}
@@ -43,7 +43,7 @@ export function Dialog({
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: spacing.xs }}>{actions}</View>
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardAware>
     </Modal>
   );
 }
@@ -58,8 +58,33 @@ export function ActionSheet({ visible, onDismiss, items, title }: {
   title?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const chosen = useRef<(() => void) | null>(null);
+
+  const choose = (item: MenuItem) => {
+    if (Platform.OS === 'ios') {
+      chosen.current = item.onPress;
+      onDismiss();
+      return;
+    }
+    onDismiss();
+    item.onPress();
+  };
+
+  const runChosen = () => {
+    const action = chosen.current;
+    chosen.current = null;
+    action?.();
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onDismiss}
+      onDismiss={runChosen}
+      statusBarTranslucent
+    >
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }} onPress={onDismiss} accessibilityLabel="Zamknij menu">
         <View style={{ backgroundColor: colors.surfaceHigh, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing.sm }}>
           {title ? (
@@ -71,10 +96,7 @@ export function ActionSheet({ visible, onDismiss, items, title }: {
             <Pressable
               key={item.label}
               accessibilityRole="button"
-              onPress={() => {
-                onDismiss();
-                item.onPress();
-              }}
+              onPress={() => choose(item)}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.xl, minHeight: 52, backgroundColor: pressed ? colors.surfaceVariant : 'transparent' })}
             >
               <Icon name={item.icon} color={item.danger ? colors.error : colors.text} />

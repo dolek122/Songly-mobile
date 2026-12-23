@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -403,6 +404,14 @@ export function ToggleRow({
 
 // --- układ ---
 
+export function KeyboardAware({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <KeyboardAvoidingView behavior="padding" style={[{ flex: 1 }, style]}>
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
 export function Card({ children, style, onPress, accessibilityLabel }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -440,20 +449,22 @@ export function Loader({ size = 'large' }: { size?: 'small' | 'large' }) {
 export function CenteredScroll({ children, gap = spacing.md }: { children: ReactNode; gap?: number }) {
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: spacing.xl,
-        paddingTop: insets.top + spacing.xl,
-        paddingBottom: insets.bottom + spacing.xl,
-        gap,
-      }}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={{ width: '100%', maxWidth: 480, alignItems: 'center', gap }}>{children}</View>
-    </ScrollView>
+    <KeyboardAware>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: spacing.xl,
+          paddingTop: insets.top + spacing.xl,
+          paddingBottom: insets.bottom + spacing.xl,
+          gap,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ width: '100%', maxWidth: 480, alignItems: 'center', gap }}>{children}</View>
+      </ScrollView>
+    </KeyboardAware>
   );
 }
 
