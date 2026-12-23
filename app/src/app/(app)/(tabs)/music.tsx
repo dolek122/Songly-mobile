@@ -322,7 +322,7 @@ function Hero({
         <T
           variant="headlineSmall"
           accessibilityRole="header"
-          color={imageUrl ? palette.text : colors.text}
+          color={imageUrl ? palette.text : colors.onAccent}
           style={{ position: 'absolute', left: spacing.lg, top: insets.top + spacing.md }}
         >
           Muzyka

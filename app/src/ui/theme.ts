@@ -1,30 +1,35 @@
-import { DefaultTheme, type Theme } from 'expo-router';
+import { DarkTheme, type Theme } from 'expo-router';
 
-/** Motyw „Okładka”: białe tło, atramentowy akcent, a kolor dają okładki i pastelowe karty postów. */
+import { defaultCoverPalette } from '../lib/coverColors';
+
+/** Motyw „Fale”: morskie tło, kremowe teksty i pomarańczowy akcent — te same kolory co zastępcza okładka w Muzyce. */
 export const colors = {
-  accent: '#101820',
-  onAccent: '#FFFFFF',
-  accentSoft: '#DDE1FA',
-  onAccentSoft: '#101820',
-  background: '#FFFFFF',
-  surfaceLow: '#F7F8F9',
-  surfaceCard: '#F2F4F6',
-  surfaceHigh: '#E6EAED',
-  surfaceVariant: '#E6EAED',
-  text: '#101820',
-  textSecondary: '#45505A',
-  outline: '#5A656F',
-  outlineVariant: '#E1E5E8',
-  switchOff: '#C3CAD0',
-  badge: '#C93B22',
-  active: '#B3261E',
-  error: '#B3261E',
-  errorContainer: '#FFDAD6',
-  onErrorContainer: '#5C1410',
+  accent: defaultCoverPalette.accent,
+  onAccent: defaultCoverPalette.onAccent,
+  accentSoft: '#7A2B3F',
+  onAccentSoft: '#FFF1CF',
+  background: defaultCoverPalette.ground,
+  bar: defaultCoverPalette.bar,
+  sun: '#FFF1CF',
+  surfaceLow: '#0A3440',
+  surfaceCard: '#144A58',
+  surfaceHigh: defaultCoverPalette.panel,
+  surfaceVariant: defaultCoverPalette.panel,
+  text: defaultCoverPalette.text,
+  textSecondary: defaultCoverPalette.muted,
+  outline: '#A3C2C7',
+  outlineVariant: '#1D5361',
+  switchOff: '#4A7682',
+  badge: '#B8324A',
+  onBadge: '#FFFFFF',
+  active: '#FFB3A3',
+  error: '#FFB3A3',
+  errorContainer: '#6E1F2C',
+  onErrorContainer: '#FFE3DC',
 } as const;
 
-/** Pastelowe tła postów i awatarów bez zdjęcia. */
-export const tints = ['#FFE2C4', '#DDE1FA', '#D3EDE0', '#FBDDE5', '#FAEBB4'] as const;
+/** Głębokie kolory z okładek: tła postów, kart i awatarów bez zdjęcia. */
+export const tints = ['#7A2B3F', '#2C3474', '#004B59', '#5A2C5E', '#663619'] as const;
 
 const hash = (key: string) => {
   let h = 0;
@@ -62,12 +67,12 @@ export const typography = {
 } as const;
 
 export const navigationTheme: Theme = {
-  ...DefaultTheme,
+  ...DarkTheme,
   colors: {
-    ...DefaultTheme.colors,
+    ...DarkTheme.colors,
     primary: colors.accent,
     background: 'transparent',
-    card: colors.background,
+    card: colors.bar,
     text: colors.text,
     border: colors.outlineVariant,
     notification: colors.badge,

@@ -37,7 +37,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
-        tabBarStyle: tabBarStyle(insets.bottom, colors.background, colors.outlineVariant),
+        tabBarStyle: tabBarStyle(insets.bottom, colors.bar, colors.outlineVariant),
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: 'transparent' },
       }}

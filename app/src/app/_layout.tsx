@@ -39,7 +39,7 @@ export default function RootLayout() {
               </ToastProvider>
             </Backdrop>
           </SessionProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

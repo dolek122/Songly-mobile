@@ -81,10 +81,11 @@ export default function FeedScreen() {
 
   const header = (
     <Header
+      large
       title={
         <Row gap={10} style={{ paddingLeft: spacing.xs }}>
-          <SonglyMark size={28} />
-          <T variant="headlineSmall" accessibilityRole="header">
+          <SonglyMark size={28} color={colors.onAccent} barColor={colors.accent} />
+          <T variant="headlineSmall" color={colors.onAccent} accessibilityRole="header">
             Songly
           </T>
         </Row>
@@ -92,6 +93,7 @@ export default function FeedScreen() {
       actions={
         <IconButton
           name="notifications-none"
+          color={colors.onAccent}
           label={unreadCount > 0 ? `Powiadomienia, nieprzeczytane: ${unreadCount}` : 'Powiadomienia'}
           badge={unreadCount}
           onPress={() => router.push('/notifications')}
