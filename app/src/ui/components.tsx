@@ -21,7 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { initials } from '../lib/lists';
-import { colors, radius, spacing, typography } from './theme';
+import { colors, fonts, radius, spacing, tintFor, typography } from './theme';
 
 export type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -73,8 +73,8 @@ export const teardrop = (size: number): ViewStyle => ({
 
 export function SonglyMark({
   size = 40,
-  color = colors.green,
-  barColor = colors.onGreen,
+  color = colors.accent,
+  barColor = colors.onAccent,
   style,
 }: {
   size?: number;
@@ -119,22 +119,8 @@ export function SonglyLogo() {
   );
 }
 
-/** Tło z zieloną poświatą u góry (songlyBackdrop z Androida). */
 export function Backdrop({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View
-      style={[
-        {
-          flex: 1,
-          backgroundColor: colors.background,
-          backgroundImage: `linear-gradient(180deg, rgba(30,215,96,0.20) 0%, ${colors.background} 35%)`,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
-  );
+  return <View style={[{ flex: 1, backgroundColor: colors.background }, style]}>{children}</View>;
 }
 
 // --- avatar ---
@@ -143,11 +129,14 @@ export function Avatar({
   name,
   url,
   size = 40,
+  background = tintFor(name),
   style,
 }: {
   name: string;
   url?: string | null;
   size?: number;
+  /** Tło inicjałów, gdy nie ma zdjęcia. */
+  background?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const shape = { width: size, height: size, borderRadius: size / 2 };
@@ -160,10 +149,10 @@ export function Avatar({
   }
   return (
     <View
-      style={[shape, { backgroundColor: colors.greenContainer, alignItems: 'center', justifyContent: 'center' }, style]}
+      style={[shape, { backgroundColor: background, alignItems: 'center', justifyContent: 'center' }, style]}
       accessible={false}
     >
-      <T variant="labelLarge" color={colors.onGreenContainer} style={{ fontSize: Math.max(11, size * 0.35) }}>
+      <T variant="labelLarge" color={colors.text} style={{ fontSize: Math.max(11, size * 0.35) }}>
         {initials(name)}
       </T>
     </View>
@@ -185,6 +174,7 @@ export function Button({
   disabled,
   busy,
   icon,
+  tone,
   style,
   accessibilityLabel,
 }: {
@@ -194,20 +184,24 @@ export function Button({
   disabled?: boolean;
   busy?: boolean;
   icon?: IconName;
+  /** Własne kolory zamiast tych z `kind`, np. dobrane do okładki. */
+  tone?: { background: string; foreground: string };
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
   const filled = kind === 'primary' || kind === 'secondary' || kind === 'danger';
   const background =
-    kind === 'primary' ? colors.green : kind === 'secondary' ? colors.surfaceHigh : kind === 'danger' ? colors.error : 'transparent';
+    tone?.background ??
+    (kind === 'primary' ? colors.accent : kind === 'secondary' ? colors.surfaceHigh : kind === 'danger' ? colors.error : 'transparent');
   const foreground =
-    kind === 'primary' || kind === 'danger'
-      ? colors.onGreen
+    tone?.foreground ??
+    (kind === 'primary' || kind === 'danger'
+      ? colors.onAccent
       : kind === 'secondary'
         ? colors.text
         : kind === 'dangerText'
           ? colors.error
-          : colors.green;
+          : colors.accent);
   const inactive = disabled || busy;
   return (
     <Pressable
@@ -277,7 +271,7 @@ export function IconButton({
       <Icon name={name} size={size} color={color} />
       {badge ? (
         <View style={styles.badge}>
-          <T variant="labelSmall" color={colors.onGreen} style={{ fontWeight: '700' }}>
+          <T variant="labelSmall" color={colors.onAccent} style={{ fontFamily: fonts.bold }}>
             {badge > 99 ? '99+' : String(badge)}
           </T>
         </View>
@@ -294,20 +288,22 @@ export function Fab({ icon, label, onPress }: { icon: IconName; label: string; o
       accessibilityLabel={label}
       testID={label}
       style={({ pressed }) => [
-        teardrop(56),
         {
+          width: 56,
+          height: 56,
+          borderRadius: 28,
           position: 'absolute',
           right: spacing.lg,
           bottom: spacing.lg,
-          backgroundColor: colors.green,
+          backgroundColor: colors.accent,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: pressed ? 0.85 : 1,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+          boxShadow: '0 4px 12px rgba(16,24,32,0.25)',
         },
       ]}
     >
-      <Icon name={icon} color={colors.onGreen} />
+      <Icon name={icon} color={colors.onAccent} />
     </Pressable>
   );
 }
@@ -331,8 +327,8 @@ export function TextField({
       <TextInput
         ref={ref}
         placeholderTextColor={colors.outline}
-        selectionColor={colors.green}
-        cursorColor={colors.green}
+        selectionColor={colors.accent}
+        cursorColor={colors.accent}
         accessibilityLabel={label}
         testID={label}
         nativeID={nativeID}
@@ -395,10 +391,37 @@ export function ToggleRow({
         onValueChange={onValueChange}
         disabled={disabled}
         accessibilityLabel={title}
-        trackColor={{ true: colors.green, false: colors.surfaceHigh }}
-        thumbColor={colors.text}
+        trackColor={{ true: colors.accent, false: colors.switchOff }}
+        thumbColor={colors.onAccent}
       />
     </View>
+  );
+}
+
+export function CheckRow({
+  label,
+  value,
+  onValueChange,
+  disabled,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={() => onValueChange(!value)}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      testID={label}
+      style={{ alignSelf: 'stretch', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+    >
+      <Icon name={value ? 'check-box' : 'check-box-outline-blank'} color={value ? colors.accent : colors.textSecondary} />
+      <T style={{ flex: 1 }}>{label}</T>
+    </Pressable>
   );
 }
 
@@ -442,7 +465,7 @@ export function Centered({ children }: { children?: ReactNode }) {
 }
 
 export function Loader({ size = 'large' }: { size?: 'small' | 'large' }) {
-  return <ActivityIndicator size={size} color={colors.green} accessibilityLabel="Wczytywanie" />;
+  return <ActivityIndicator size={size} color={colors.accent} accessibilityLabel="Wczytywanie" />;
 }
 
 /** Przewijana kolumna wyśrodkowana w pionie (formularze logowania itp.). */
@@ -530,6 +553,8 @@ export function NavigationRow({
   subtitle,
   onPress,
   tint = colors.text,
+  muted = colors.textSecondary,
+  surface = colors.surfaceVariant,
   chevron = true,
 }: {
   icon: IconName;
@@ -537,6 +562,9 @@ export function NavigationRow({
   subtitle?: string;
   onPress: () => void;
   tint?: string;
+  muted?: string;
+  /** Tło ikony. */
+  surface?: string;
   chevron?: boolean;
 }) {
   return (
@@ -547,10 +575,10 @@ export function NavigationRow({
       testID={title}
       style={({ pressed }) => [
         { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm },
-        pressed && { backgroundColor: colors.surfaceLow },
+        pressed && { opacity: 0.7 },
       ]}
     >
-      <View style={{ width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.surfaceVariant, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 40, height: 40, borderRadius: radius.sm, backgroundColor: surface, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} color={tint} />
       </View>
       <View style={{ flex: 1 }}>
@@ -558,12 +586,12 @@ export function NavigationRow({
           {title}
         </T>
         {subtitle ? (
-          <T variant="bodySmall" color={colors.textSecondary}>
+          <T variant="bodySmall" color={muted}>
             {subtitle}
           </T>
         ) : null}
       </View>
-      {chevron ? <Icon name="chevron-right" color={colors.textSecondary} /> : null}
+      {chevron ? <Icon name="chevron-right" color={muted} /> : null}
     </Pressable>
   );
 }
@@ -589,15 +617,15 @@ export function Pill({
         paddingHorizontal: spacing.lg,
         paddingVertical: spacing.sm,
         borderRadius: radius.pill,
-        backgroundColor: selected ? colors.green : colors.surfaceVariant,
+        backgroundColor: selected ? colors.accent : colors.surfaceVariant,
         opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.xs,
       })}
     >
-      {selected ? <Icon name="check" size={16} color={colors.onGreen} /> : null}
-      <T variant="labelLarge" color={selected ? colors.onGreen : colors.text}>
+      {selected ? <Icon name="check" size={16} color={colors.onAccent} /> : null}
+      <T variant="labelLarge" color={selected ? colors.onAccent : colors.text}>
         {label}
       </T>
     </Pressable>
@@ -646,7 +674,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: 9,
-    backgroundColor: colors.green,
+    backgroundColor: colors.badge,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -658,6 +686,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     color: colors.text,
     fontSize: 16,
+    fontFamily: fonts.regular,
     backgroundColor: colors.surfaceLow,
   },
   card: {

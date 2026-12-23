@@ -45,7 +45,7 @@ export default function FriendsPresenceScreen() {
 
 function ConnectionLabel({ live, connecting, problem }: { live: boolean; connecting: boolean; problem: PresenceProblem | null }) {
   const [label, color] = live
-    ? ['na żywo', colors.green]
+    ? ['na żywo', colors.accent]
     : problem === 'TOO_MANY_STREAMS'
       ? ['zajęte', colors.error]
       : connecting
@@ -76,7 +76,7 @@ function FriendPresenceCard({ friend }: { friend: FriendNowPlaying }) {
             {status.playing ? label : `${label} · wstrzymane`}
           </T>
         </View>
-        {status.playing ? <Icon name="graphic-eq" color={colors.green} /> : null}
+        {status.playing ? <Icon name="graphic-eq" color={colors.accent} /> : null}
       </Row>
     </Card>
   );

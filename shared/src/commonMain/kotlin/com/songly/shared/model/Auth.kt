@@ -3,7 +3,7 @@ package com.songly.shared.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class RegisterRequest(val email: String, val password: String)
+data class RegisterRequest(val email: String, val password: String, val termsAccepted: Boolean)
 
 @Serializable
 data class VerifyEmailRequest(val token: String)

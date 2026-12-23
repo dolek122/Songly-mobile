@@ -65,7 +65,7 @@ export default function MatchesScreen() {
         onEndReached={list.loadMore}
         onEndReachedThreshold={0.5}
         refreshControl={
-          <RefreshControl refreshing={list.isRefreshing} onRefresh={() => void list.refresh()} tintColor={colors.green} colors={[colors.green]} />
+          <RefreshControl refreshing={list.isRefreshing} onRefresh={() => void list.refresh()} tintColor={colors.accent} colors={[colors.accent]} />
         }
         renderItem={({ item }) => (
           <MatchCard
@@ -115,7 +115,7 @@ function MatchCard({
           </T>
         </Pressable>
         <View style={{ alignItems: 'flex-end' }}>
-          <T variant="titleLarge" color={colors.green}>{`${matchScorePercent(match)}%`}</T>
+          <T variant="titleLarge" color={colors.accent}>{`${matchScorePercent(match)}%`}</T>
           <T variant="labelSmall" color={colors.textSecondary}>
             {confidenceLabel[matchConfidenceLevel(match)]}
           </T>

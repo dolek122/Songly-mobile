@@ -30,7 +30,7 @@ export function Dialog({
           <Pressable
             onPress={() => undefined}
             accessible={false}
-            style={{ backgroundColor: colors.surfaceHigh, borderRadius: radius.lg, padding: spacing.xl, maxHeight: '90%', gap: spacing.lg, width: '100%', maxWidth: 560, alignSelf: 'center' }}
+            style={{ backgroundColor: colors.background, borderRadius: radius.lg, padding: spacing.xl, maxHeight: '90%', gap: spacing.lg, width: '100%', maxWidth: 560, alignSelf: 'center' }}
           >
             <T variant="titleLarge" accessibilityRole="header">
               {title}
@@ -86,7 +86,7 @@ export function ActionSheet({ visible, onDismiss, items, title }: {
       statusBarTranslucent
     >
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }} onPress={onDismiss} accessibilityLabel="Zamknij menu">
-        <View style={{ backgroundColor: colors.surfaceHigh, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing.sm, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        <View style={{ backgroundColor: colors.background, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing.sm, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {title ? (
             <T variant="titleSmall" color={colors.textSecondary} style={{ paddingHorizontal: spacing.xl, paddingVertical: spacing.md }}>
               {title}

@@ -111,12 +111,12 @@ export function ReportDialog({
                 height: 20,
                 borderRadius: 10,
                 borderWidth: 2,
-                borderColor: reason === r ? colors.green : colors.outline,
+                borderColor: reason === r ? colors.accent : colors.outline,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              {reason === r ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green }} /> : null}
+              {reason === r ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
             </View>
             <T variant="bodyLarge">{reportReasonLabel(r)}</T>
           </Pressable>

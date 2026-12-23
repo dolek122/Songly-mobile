@@ -132,7 +132,7 @@ export function BanCard({
       </Pressable>
       {ban.reason ? <T>{`Powód: ${ban.reason}`}</T> : null}
       {appeal ? (
-        <T variant="bodySmall" color={pending ? colors.green : colors.textSecondary}>
+        <T variant="bodySmall" color={pending ? colors.accent : colors.textSecondary}>
           {appeal}
         </T>
       ) : null}

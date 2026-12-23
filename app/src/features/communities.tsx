@@ -20,12 +20,12 @@ export function CommunityTile({ name, size = 52 }: { name: string; size?: number
         width: size,
         height: size,
         borderRadius: radius.md,
-        backgroundColor: colors.greenContainer,
+        backgroundColor: colors.accentSoft,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <T variant={size >= 52 ? 'titleLarge' : 'titleMedium'} color={colors.onGreenContainer}>
+      <T variant={size >= 52 ? 'titleLarge' : 'titleMedium'} color={colors.onAccentSoft}>
         {name.trim().charAt(0).toUpperCase() || '?'}
       </T>
     </View>

@@ -320,7 +320,7 @@ export default function AdminScreen() {
       <ScrollView
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl }}
         refreshControl={
-          <RefreshControl refreshing={active.refreshing} onRefresh={() => void active.refresh()} tintColor={colors.green} colors={[colors.green]} />
+          <RefreshControl refreshing={active.refreshing} onRefresh={() => void active.refresh()} tintColor={colors.accent} colors={[colors.accent]} />
         }
       >
         {content}
@@ -376,7 +376,7 @@ function SuspensionCard({
         {account.expiresAt ? `Do ${formatDateTime(account.expiresAt)}` : 'Bezterminowo'}
       </T>
       {account.reason ? <T>{`Powód: ${account.reason}`}</T> : null}
-      {account.appealStatus === 'PENDING' ? <T color={colors.green}>Odwołanie czeka na decyzję</T> : null}
+      {account.appealStatus === 'PENDING' ? <T color={colors.accent}>Odwołanie czeka na decyzję</T> : null}
       {account.appealStatus === 'REJECTED' ? <T color={colors.textSecondary}>Odwołanie odrzucone</T> : null}
       {account.appealText ? <T>{`Odwołanie: „${account.appealText}”`}</T> : null}
       <Row gap={spacing.sm} style={{ justifyContent: 'flex-end' }}>
@@ -406,7 +406,7 @@ function EscalationCard({
         <T variant="titleSmall">{name}</T>
       </Pressable>
       <Pressable onPress={() => router.push({ pathname: '/community/[id]', params: { id: appeal.communityId } })}>
-        <T variant="bodySmall" color={colors.green}>{`Społeczność: ${appeal.communityName ?? '—'}`}</T>
+        <T variant="bodySmall" color={colors.accent}>{`Społeczność: ${appeal.communityName ?? '—'}`}</T>
       </Pressable>
       <T variant="bodySmall" color={colors.textSecondary}>
         {appeal.expiresAt ? `Ban do ${formatDateTime(appeal.expiresAt)}` : 'Ban bezterminowy'}

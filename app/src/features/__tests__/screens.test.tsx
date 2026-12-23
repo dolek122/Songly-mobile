@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as WebBrowser from 'expo-web-browser';
 import type { ReactElement } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -6,18 +7,21 @@ import { api } from '../../api/client';
 import MusicScreen from '../../app/(app)/(tabs)/music';
 import MatchesScreen from '../../app/(app)/matches';
 import UserProfileScreen from '../../app/(app)/user/[id]';
+import RegisterScreen from '../../app/(auth)/register';
 import GenreOnboardingScreen from '../../app/onboarding';
 import { ToastProvider } from '../../ui/overlays';
 
 jest.mock('@expo/vector-icons/MaterialIcons', () => () => null);
 jest.mock('expo-image', () => ({ Image: () => null }));
-jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(), openBrowserAsync: jest.fn(async () => undefined) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-router', () => ({
-  DarkTheme: { colors: {}, fonts: {} },
+  DefaultTheme: { colors: {}, fonts: {} },
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => ({ id: 'ola' }),
   useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
+  useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 jest.mock('../../session/storage', () => ({ onboardingStore: { markDone: jest.fn(async () => undefined) } }));
 jest.mock('../../session/SessionProvider', () => ({
@@ -32,6 +36,7 @@ jest.mock('../../api/client', () => {
   };
   return {
     api: {
+      register: jest.fn(async () => undefined),
       currentUserId: jest.fn(async () => 'ja'),
       myProfile: jest.fn(async () => ({ userId: 'ja', displayName: 'Ja' })),
       genres: jest.fn(async () => page([{ id: 'g1', name: 'Jazz' }])),
@@ -92,6 +97,30 @@ describe('ekrany', () => {
     await act(async () => root.unmount());
     queryClient.clear();
     jest.useRealTimers();
+  });
+
+  it('konto można założyć dopiero po akceptacji regulaminu', async () => {
+    await show(<RegisterScreen />);
+    const type = async (label: string, value: string) => {
+      const field = root.root.find((n) => n.props.label === label && typeof n.props.onChangeText === 'function');
+      await act(async () => void field.props.onChangeText(value));
+    };
+    const submitDisabled = () =>
+      root.root.findAll((n) => n.props.label === 'Załóż konto' && typeof n.props.onPress === 'function')[0].props.disabled;
+    await type('E-mail', ' nowy@example.com ');
+    await type('Hasło', 'haslo12345');
+    await type('Powtórz hasło', 'haslo12345');
+    expect(submitDisabled()).toBe(true);
+
+    await press('Regulamin');
+    await press('Polityka prywatności');
+    expect(jest.mocked(WebBrowser.openBrowserAsync).mock.calls.map(([url]) => new URL(url).pathname)).toEqual(['/terms', '/privacy']);
+
+    await press('Mam co najmniej 16 lat i akceptuję regulamin');
+    expect(submitDisabled()).toBe(false);
+    await press('Załóż konto');
+    expect(mocked.register).toHaveBeenCalledWith({ email: 'nowy@example.com', password: 'haslo12345', termsAccepted: true });
+    expect(text()).toContain('Sprawdź skrzynkę');
   });
 
   it('po wyborze gatunków „Dopasowani” pokazują wspólne gatunki', async () => {

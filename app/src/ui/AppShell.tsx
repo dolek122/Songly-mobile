@@ -61,7 +61,7 @@ function Sidebar() {
         width: SIDEBAR_WIDTH,
         padding: spacing.lg,
         gap: spacing.xs,
-        backgroundColor: colors.black,
+        backgroundColor: colors.background,
         borderRightWidth: 1,
         borderRightColor: colors.outlineVariant,
       }}
@@ -98,16 +98,16 @@ function SidebarLink({ item, active, badge }: { item: NavItem; active: boolean; 
         gap: spacing.lg,
         paddingHorizontal: spacing.md,
         borderRadius: radius.sm,
-        backgroundColor: active || (state as { hovered?: boolean }).hovered ? colors.surfaceHigh : 'transparent',
+        backgroundColor: active || (state as { hovered?: boolean }).hovered ? colors.surfaceCard : 'transparent',
       })}
     >
-      <Icon name={item.icon} color={active ? colors.green : color} />
+      <Icon name={item.icon} color={color} />
       <T variant="titleMedium" color={color} style={{ flex: 1 }}>
         {item.label}
       </T>
       {badge > 0 ? (
-        <View style={{ minWidth: 22, paddingHorizontal: 6, borderRadius: radius.pill, backgroundColor: colors.green, alignItems: 'center' }}>
-          <T variant="labelLarge" color={colors.onGreen}>
+        <View style={{ minWidth: 22, paddingHorizontal: 6, borderRadius: radius.pill, backgroundColor: colors.badge, alignItems: 'center' }}>
+          <T variant="labelLarge" color={colors.onAccent}>
             {badge > 99 ? '99+' : String(badge)}
           </T>
         </View>

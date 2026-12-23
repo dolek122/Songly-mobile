@@ -21,7 +21,7 @@ import {
 } from '../../../ui/components';
 import { confirm, useToast } from '../../../ui/overlays';
 import { PersonRow } from '../../../ui/PersonRow';
-import { colors, radius, spacing } from '../../../ui/theme';
+import { colors, fonts, radius, spacing } from '../../../ui/theme';
 
 const PAGE_SIZE = 20;
 
@@ -146,7 +146,7 @@ export default function FriendsScreen() {
       <ScrollView
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xs }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={colors.green} colors={[colors.green]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={colors.accent} colors={[colors.accent]} />}
       >
         <View
           style={{
@@ -172,10 +172,10 @@ export default function FriendsScreen() {
             testID="Znajdź ludzi po nazwie"
             nativeID={searchInputId}
             placeholderTextColor={colors.outline}
-            selectionColor={colors.green}
+            selectionColor={colors.accent}
             returnKeyType="search"
             onSubmitEditing={search}
-            style={{ flex: 1, color: colors.text, paddingVertical: spacing.md, fontSize: 16 }}
+            style={{ flex: 1, color: colors.text, paddingVertical: spacing.md, fontSize: 16, fontFamily: fonts.regular }}
           />
           {searching ? (
             <View style={{ padding: spacing.md }}>
@@ -326,20 +326,20 @@ function MatchesCard() {
         padding: spacing.lg,
         marginVertical: spacing.md,
         borderRadius: radius.lg,
-        backgroundColor: colors.greenContainer,
+        backgroundColor: colors.accentSoft,
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <View style={[teardrop(44), { backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' }]}>
-        <Icon name="auto-awesome" color={colors.onGreen} />
+      <View style={[teardrop(44), { backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }]}>
+        <Icon name="auto-awesome" color={colors.onAccent} />
       </View>
       <View style={{ flex: 1 }}>
         <T variant="titleMedium">Dopasowani</T>
-        <T variant="bodySmall" color={colors.onGreenContainer}>
+        <T variant="bodySmall" color={colors.onAccentSoft}>
           Osoby o podobnym guście muzycznym
         </T>
       </View>
-      <Icon name="chevron-right" color={colors.onGreenContainer} />
+      <Icon name="chevron-right" color={colors.onAccentSoft} />
     </Pressable>
   );
 }
