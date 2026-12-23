@@ -1,11 +1,13 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
 import { pendingLinks, usePendingLinks } from '../../session/pendingLinks';
 import { usePushNotifications } from '../../features/push';
 import { useSession } from '../../session/SessionProvider';
+import { AppShell } from '../../ui/AppShell';
 import { Button, T } from '../../ui/components';
 import { Dialog } from '../../ui/overlays';
+import { takeInitialPath } from '../../web/initialLink';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
@@ -13,6 +15,12 @@ export default function AppLayout() {
   const session = useSession();
   const links = usePendingLinks();
   usePushNotifications();
+
+  // Strona odświeżona albo otwarta z linku do podstrony wraca na tę podstronę.
+  useEffect(() => {
+    const path = takeInitialPath('app');
+    if (path) router.navigate(path as Href);
+  }, []);
 
   // Powrót z autoryzacji Spotify otwiera zakładkę Muzyka, która dokończy podłączanie.
   useEffect(() => {
@@ -28,10 +36,12 @@ export default function AppLayout() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="new-post" options={{ presentation: 'modal' }} />
-      </Stack>
+      <AppShell>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="new-post" options={{ presentation: 'modal' }} />
+        </Stack>
+      </AppShell>
       <Dialog
         visible={authLink != null}
         title="Otworzyć link z maila?"

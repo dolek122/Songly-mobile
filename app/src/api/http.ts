@@ -85,7 +85,13 @@ export class HttpClient {
     const current = await this.storage.getTokens();
     if (current && stale && current.accessToken !== stale.accessToken) return current;
     if (!this.refreshing) {
-      this.refreshing = this.doRefresh(current).finally(() => {
+      const refresh = async () => {
+        // Zanim dostaliśmy wyłączność, tokeny mogła odświeżyć inna karta przeglądarki.
+        const latest = await this.storage.getTokens();
+        if (latest && current && latest.accessToken !== current.accessToken) return latest;
+        return this.doRefresh(latest);
+      };
+      this.refreshing = (this.storage.exclusive?.(refresh) ?? refresh()).finally(() => {
         this.refreshing = null;
       });
     }

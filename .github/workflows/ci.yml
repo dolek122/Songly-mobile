@@ -64,3 +64,6 @@ jobs:
 
       - name: Bundle (Android)
         run: npx expo export --platform android --output-dir dist
+
+      - name: Bundle (web)
+        run: npm run build:web

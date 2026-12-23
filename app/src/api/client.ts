@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { API_BASE_URL } from './config';
 import { isApiError } from './errors';
 import { HttpClient } from './http';
@@ -136,16 +138,16 @@ export class SonglyApi {
 
   // --- zdjęcia ---
 
-  uploadAvatar(image: ImageFile) {
-    return this.http.request<Profile>('POST', '/api/v1/profiles/me/avatar', { body: imageForm(image) });
+  async uploadAvatar(image: ImageFile) {
+    return this.http.request<Profile>('POST', '/api/v1/profiles/me/avatar', { body: await imageForm(image) });
   }
 
   deleteAvatar() {
     return this.http.send('DELETE', '/api/v1/profiles/me/avatar');
   }
 
-  uploadPostImage(image: ImageFile) {
-    return this.http.request<PostImage>('POST', '/api/v1/posts/image', { body: imageForm(image) });
+  async uploadPostImage(image: ImageFile) {
+    return this.http.request<PostImage>('POST', '/api/v1/posts/image', { body: await imageForm(image) });
   }
 
   // --- posty ---
@@ -310,7 +312,9 @@ export class SonglyApi {
   }
 
   async connectSpotify(): Promise<string> {
-    return (await this.http.request<ConnectResponse>('POST', '/api/v1/now-playing/spotify/connect')).authorizeUrl;
+    return (await this.http.request<ConnectResponse>('POST', '/api/v1/now-playing/spotify/connect', {
+      query: { client: Platform.OS === 'web' ? 'web' : undefined },
+    })).authorizeUrl;
   }
 
   completeSpotifyConnect(ticket: string) {
@@ -587,9 +591,13 @@ export class SonglyApi {
   }
 }
 
-function imageForm(image: ImageFile): FormData {
+async function imageForm(image: ImageFile): Promise<FormData> {
   const extension = image.mimeType === 'image/png' ? 'png' : image.mimeType === 'image/webp' ? 'webp' : 'jpg';
   const form = new FormData();
+  if (Platform.OS === 'web') {
+    form.append('file', await (await fetch(image.uri)).blob(), `image.${extension}`);
+    return form;
+  }
   // React Native wysyła plik z dysku, gdy dostanie obiekt { uri, name, type }.
   form.append('file', { uri: image.uri, name: `image.${extension}`, type: image.mimeType } as unknown as Blob);
   return form;
