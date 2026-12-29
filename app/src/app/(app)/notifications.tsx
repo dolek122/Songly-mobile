@@ -143,7 +143,7 @@ function NotificationCard({ notification, onPress }: { notification: Notificatio
             accessibilityRole="button"
             accessibilityLabel={`Profil: ${notification.actorDisplayName ?? 'nieznany użytkownik'}`}
           >
-            <Avatar name={notification.actorDisplayName ?? '?'} url={notification.actorAvatarUrl} size={40} />
+            <Avatar userId={notification.actorId} name={notification.actorDisplayName ?? '?'} url={notification.actorAvatarUrl} size={40} />
           </Pressable>
         )}
         <View style={{ flex: 1 }}>

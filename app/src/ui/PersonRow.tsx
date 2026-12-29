@@ -7,22 +7,27 @@ import { colors, spacing } from './theme';
 
 /** Wiersz osoby: awatar, nazwa, podpis i akcje po prawej. */
 export function PersonRow({
+  userId,
   name,
   avatarUrl,
   subtitle,
   onPress,
   children,
+  actions,
   menu,
 }: {
+  userId: string;
   name: string;
   avatarUrl?: string | null;
   subtitle?: string;
   onPress?: () => void;
   children?: ReactNode;
+  /** Przyciski pod wierszem, gdy obok nie zostałoby miejsca na nazwę. */
+  actions?: ReactNode;
   menu?: MenuItem[];
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  return (
+  const row = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
       <Pressable
         onPress={onPress}
@@ -30,7 +35,7 @@ export function PersonRow({
         accessibilityRole={onPress ? 'button' : undefined}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
       >
-        <Avatar name={name} url={avatarUrl} size={44} />
+        <Avatar userId={userId} name={name} url={avatarUrl} size={44} />
         <View style={{ flex: 1 }}>
           <T variant="titleSmall" numberOfLines={1}>
             {name}
@@ -60,6 +65,13 @@ export function PersonRow({
           />
         </>
       ) : null}
+    </View>
+  );
+  if (!actions) return row;
+  return (
+    <View style={{ paddingBottom: spacing.sm }}>
+      {row}
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>{actions}</View>
     </View>
   );
 }

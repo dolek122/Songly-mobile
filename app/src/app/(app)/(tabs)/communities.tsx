@@ -17,13 +17,14 @@ import {
   Header,
   ListFooter,
   Loader,
+  onTint,
   Pill,
   Row,
   T,
   TextField,
 } from '../../../ui/components';
 import { Dialog, useToast } from '../../../ui/overlays';
-import { colors, spacing } from '../../../ui/theme';
+import { colors, radius, spacing, tintFor } from '../../../ui/theme';
 
 type Tab = 'ALL' | 'MINE';
 
@@ -127,7 +128,7 @@ function CommunityCard({ community, onToggleMembership }: { community: Community
   return (
     // Przycisk członkostwa leży obok klikalnej części karty, nie w niej: zagnieżdżone przyciski czytnik ekranu
     // łączy w jeden element, a w przeglądarce to niepoprawny HTML (<button> w <button>).
-    <Card>
+    <Card style={{ backgroundColor: tintFor(community.id), borderRadius: radius.lg }}>
       <Row style={{ alignItems: 'flex-start' }}>
         <Pressable
           onPress={() => router.push({ pathname: '/community/[id]', params: { id: community.id } })}
@@ -160,7 +161,7 @@ function CommunityCard({ community, onToggleMembership }: { community: Community
             Właściciel
           </T>
         ) : isCommunityMember(community) ? (
-          <Button kind="secondary" label="Opuść" onPress={onToggleMembership} />
+          <Button kind="secondary" tone={onTint} label="Opuść" onPress={onToggleMembership} />
         ) : (
           <Button label="Dołącz" onPress={onToggleMembership} />
         )}

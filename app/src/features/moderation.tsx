@@ -122,7 +122,7 @@ export function BanCard({
   return (
     <Card style={{ gap: spacing.xs }}>
       <Pressable onPress={() => openUser(ban.userId)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={ban.displayName ?? '?'} url={ban.avatarUrl} />
+        <Avatar userId={ban.userId} name={ban.displayName ?? '?'} url={ban.avatarUrl} />
         <View style={{ flex: 1 }}>
           <T variant="titleSmall">{ban.displayName ?? 'Usunięty użytkownik'}</T>
           <T variant="bodySmall" color={colors.textSecondary}>

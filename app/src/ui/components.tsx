@@ -1,6 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useId, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
@@ -22,6 +23,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { initials } from '../lib/lists';
 import { colors, fonts, radius, spacing, tintFor, typography } from './theme';
+
+const headerWaves = require('../../assets/header-waves.png') as number;
+const WAVES_HEIGHT = 64;
 
 export type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -126,12 +130,15 @@ export function Backdrop({ children, style }: { children: ReactNode; style?: Sty
 // --- avatar ---
 
 export function Avatar({
+  userId,
   name,
   url,
   size = 40,
-  background = tintFor(name),
+  background = tintFor(userId),
   style,
 }: {
+  /** Wyznacza kolor, ten sam we wszystkich miejscach, gdzie widać tę osobę. */
+  userId: string;
   name: string;
   url?: string | null;
   size?: number;
@@ -160,6 +167,9 @@ export function Avatar({
 }
 
 // --- przyciski ---
+
+/** Drugorzędny przycisk na kolorowej karcie, na której szary byłby nieczytelny. */
+export const onTint = { background: colors.background, foreground: colors.text } as const;
 
 type ButtonKind = 'primary' | 'secondary' | 'text' | 'danger' | 'dangerText';
 
@@ -271,7 +281,7 @@ export function IconButton({
       <Icon name={name} size={size} color={color} />
       {badge ? (
         <View style={styles.badge}>
-          <T variant="labelSmall" color={colors.onAccent} style={{ fontFamily: fonts.bold }}>
+          <T variant="labelSmall" color={colors.onBadge} style={{ fontFamily: fonts.bold }}>
             {badge > 99 ? '99+' : String(badge)}
           </T>
         </View>
@@ -512,6 +522,18 @@ export function SectionTitle({ children, style }: { children: ReactNode; style?:
 }
 
 /** Nagłówek ekranu: przycisk wstecz, tytuł i akcje (ScreenTopBar / TabTopBar). */
+/** Pomarańczowe niebo ze słońcem i falami, które przechodzą w tło ekranu. Treść nagłówka leży na niebie. */
+export function WaveSky({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ backgroundColor: colors.accent, overflow: 'hidden', paddingBottom: WAVES_HEIGHT - 8 }, style]}>
+      <View style={styles.sun} />
+      <Image source={headerWaves} style={styles.waves} contentFit="fill" accessible={false} />
+      {children}
+    </View>
+  );
+}
+
+/** `large` — nagłówek zakładki na tle fal; pozostałe ekrany mają zwykły pasek ze strzałką. */
 export function Header({
   title,
   back = false,
@@ -526,7 +548,7 @@ export function Header({
   large?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  return (
+  const bar = (
     <View style={{ paddingTop: insets.top, paddingHorizontal: spacing.xs, flexDirection: 'row', alignItems: 'center', minHeight: 56 + insets.top }}>
       {back ? (
         <IconButton name="arrow-back" label="Wróć" onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
@@ -535,7 +557,7 @@ export function Header({
       )}
       <View style={{ flex: 1 }}>
         {typeof title === 'string' ? (
-          <T variant={large ? 'headlineSmall' : 'titleLarge'} numberOfLines={1} accessibilityRole="header">
+          <T variant={large ? 'headlineSmall' : 'titleLarge'} color={large ? colors.onAccent : colors.text} numberOfLines={1} accessibilityRole="header">
             {title}
           </T>
         ) : (
@@ -545,6 +567,18 @@ export function Header({
       <Row gap={0}>{actions}</Row>
     </View>
   );
+  if (!large) return bar;
+  return (
+    <WaveSky>
+      <SkyStatusBar />
+      {bar}
+    </WaveSky>
+  );
+}
+
+/** Ciemne ikony paska stanu, dopóki widać ekran z jasnym niebem u góry. */
+function SkyStatusBar() {
+  return useIsFocused() ? <StatusBar style="dark" /> : null;
 }
 
 export function NavigationRow({
@@ -632,6 +666,22 @@ export function Pill({
   );
 }
 
+/** Kolorowe etykiety tylko do czytania, np. ulubione gatunki. `background` zastępuje kolor na barwnej karcie. */
+export function Tags({ items, background }: { items: { id: string; name: string }[]; background?: string }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      {items.map((item) => (
+        <View
+          key={item.id}
+          style={{ borderRadius: radius.pill, backgroundColor: background ?? tintFor(item.id), paddingHorizontal: spacing.md, paddingVertical: 6 }}
+        >
+          <T variant="labelLarge">{item.name}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Stopka listy stronicowanej: kręciołek przy doładowaniu albo błąd z „Ponów”. */
 export function ListFooter({ loading, error, onRetry }: { loading: boolean; error?: string | null; onRetry: () => void }) {
   if (!loading && !error) return null;
@@ -666,6 +716,8 @@ export function Banner({ icon, text, action }: { icon: IconName; text: string; a
 }
 
 const styles = StyleSheet.create({
+  sun: { position: 'absolute', right: 56, bottom: 8, width: 104, height: 104, borderRadius: 52, backgroundColor: colors.sun },
+  waves: { position: 'absolute', left: 0, right: 0, bottom: 0, height: WAVES_HEIGHT },
   badge: {
     position: 'absolute',
     top: 6,

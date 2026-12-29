@@ -228,7 +228,7 @@ function CommentRow({
   return (
     <Row gap={10} style={{ alignItems: 'flex-start' }}>
       <Pressable onPress={openProfile} accessible={false}>
-        <Avatar name={comment.authorDisplayName} url={comment.authorAvatarUrl} size={36} />
+        <Avatar userId={comment.authorId} name={comment.authorDisplayName} url={comment.authorAvatarUrl} size={36} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <Row gap={spacing.sm}>

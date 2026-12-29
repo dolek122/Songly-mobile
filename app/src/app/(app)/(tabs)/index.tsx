@@ -86,10 +86,11 @@ export default function FeedScreen() {
     <Header title="Główna" large />
   ) : (
     <Header
+      large
       title={
         <Row gap={10} style={{ paddingLeft: spacing.xs }}>
-          <SonglyMark size={28} />
-          <T variant="headlineSmall" accessibilityRole="header">
+          <SonglyMark size={28} color={colors.onAccent} barColor={colors.accent} />
+          <T variant="headlineSmall" color={colors.onAccent} accessibilityRole="header">
             Songly
           </T>
         </Row>
@@ -97,6 +98,7 @@ export default function FeedScreen() {
       actions={
         <IconButton
           name="notifications-none"
+          color={colors.onAccent}
           label={unreadCount > 0 ? `Powiadomienia, nieprzeczytane: ${unreadCount}` : 'Powiadomienia'}
           badge={unreadCount}
           onPress={() => router.push('/notifications')}
@@ -201,7 +203,7 @@ function ListeningFriend({ friend }: { friend: FriendNowPlaying }) {
     >
       <Cover imageUrl={friend.status?.imageUrl} title={track} style={{ width: TILE, height: TILE, borderRadius: radius.md }} />
       <View style={{ position: 'absolute', left: spacing.sm, top: TILE - 48, padding: 2, borderRadius: 20, backgroundColor: colors.background }}>
-        <Avatar name={name} url={friend.avatarUrl} size={36} background={colors.background} />
+        <Avatar userId={friend.userId} name={name} url={friend.avatarUrl} size={36} background={colors.background} />
       </View>
       <T variant="titleSmall" numberOfLines={1} style={{ marginTop: spacing.sm }}>
         {track}

@@ -61,7 +61,7 @@ function Sidebar() {
         width: SIDEBAR_WIDTH,
         padding: spacing.lg,
         gap: spacing.xs,
-        backgroundColor: colors.background,
+        backgroundColor: colors.bar,
         borderRightWidth: 1,
         borderRightColor: colors.outlineVariant,
       }}
@@ -107,7 +107,7 @@ function SidebarLink({ item, active, badge }: { item: NavItem; active: boolean; 
       </T>
       {badge > 0 ? (
         <View style={{ minWidth: 22, paddingHorizontal: 6, borderRadius: radius.pill, backgroundColor: colors.badge, alignItems: 'center' }}>
-          <T variant="labelLarge" color={colors.onAccent}>
+          <T variant="labelLarge" color={colors.onBadge}>
             {badge > 99 ? '99+' : String(badge)}
           </T>
         </View>

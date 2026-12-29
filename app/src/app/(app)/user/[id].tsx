@@ -11,7 +11,6 @@ import { PostList } from '../../../features/PostList';
 import { postKeys } from '../../../features/posts';
 import { useSession } from '../../../session/SessionProvider';
 import {
-  Avatar,
   Button,
   Card,
   Centered,
@@ -21,9 +20,11 @@ import {
   Row,
   SectionTitle,
   T,
+  Tags,
   TextField,
 } from '../../../ui/components';
 import { Dialog } from '../../../ui/overlays';
+import { ProfileHeader } from '../../../ui/ProfileHeader';
 import { colors, spacing } from '../../../ui/theme';
 
 type ProfileData = { profile: PublicProfile; blocked: boolean; friendship: FriendshipStatus };
@@ -159,20 +160,10 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Row gap={spacing.lg} style={{ alignItems: 'center' }}>
-        <Avatar name={profile.displayName} url={profile.avatarUrl} size={88} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <T variant="headlineSmall" numberOfLines={2}>
-            {profile.displayName}
-          </T>
-          {profile.bio ? <T color={colors.textSecondary}>{profile.bio}</T> : null}
-        </View>
-      </Row>
-
-      {!isSelf && !data.blocked ? (
-        <Row style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          {data.friendship === 'FRIENDS' || data.friendship === 'REQUEST_SENT' ? (
-            <T color={colors.accent}>{data.friendship === 'FRIENDS' ? 'Jesteście znajomymi' : 'Zaproszenie wysłane'}</T>
+      <ProfileHeader profile={profile}>
+        {!isSelf && !data.blocked ? (
+          data.friendship === 'FRIENDS' || data.friendship === 'REQUEST_SENT' ? (
+            <T variant="labelLarge">{data.friendship === 'FRIENDS' ? 'Jesteście znajomymi' : 'Zaproszenie wysłane'}</T>
           ) : (
             <Button
               icon="person-add"
@@ -180,9 +171,9 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
               busy={inviting}
               onPress={invite}
             />
-          )}
-        </Row>
-      ) : null}
+          )
+        ) : null}
+      </ProfileHeader>
       <ErrorText>{inviteError}</ErrorText>
 
       {!isSelf ? (
@@ -206,11 +197,7 @@ function ProfileContent({ data, isSelf }: { data: ProfileData; isSelf: boolean }
       {profile.favoriteGenres.length === 0 ? (
         <T color={colors.textSecondary}>Ten użytkownik nie wybrał jeszcze gatunków.</T>
       ) : (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          {profile.favoriteGenres.map((g) => (
-            <Pill key={g.id} label={g.name} selected onPress={() => {}} disabled />
-          ))}
-        </View>
+        <Tags items={profile.favoriteGenres} />
       )}
 
       <Dialog

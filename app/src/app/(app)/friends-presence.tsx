@@ -5,7 +5,7 @@ import { providerLabel, type FriendNowPlaying } from '../../api/models';
 import { useFriendsPresence } from '../../features/useFriendsPresence';
 import type { PresenceProblem } from '../../lib/presence';
 import { Avatar, Card, EmptyState, Header, Icon, Row, T } from '../../ui/components';
-import { colors, spacing } from '../../ui/theme';
+import { colors, radius, spacing, tintFor } from '../../ui/theme';
 
 const STREAM_LIMIT_MESSAGE = 'Masz otwarte strumienie na innych urządzeniach. Ten wróci, gdy któryś z nich wygaśnie.';
 
@@ -66,9 +66,9 @@ function FriendPresenceCard({ friend }: { friend: FriendNowPlaying }) {
   if (!status) return null;
   const label = providerLabel(status.provider);
   return (
-    <Card onPress={() => router.push({ pathname: '/user/[id]', params: { id: friend.userId } })}>
+    <Card style={{ backgroundColor: tintFor(friend.userId), borderRadius: radius.lg }} onPress={() => router.push({ pathname: '/user/[id]', params: { id: friend.userId } })}>
       <Row style={{ alignItems: 'center' }}>
-        <Avatar name={friend.displayName ?? '?'} url={friend.avatarUrl} size={48} />
+        <Avatar userId={friend.userId} name={friend.displayName ?? '?'} url={friend.avatarUrl} size={48} background={colors.background} />
         <View style={{ flex: 1 }}>
           <T variant="titleSmall">{friend.displayName ?? 'Użytkownik'}</T>
           <T numberOfLines={2}>{[status.artist, status.title].filter(Boolean).join(' — ')}</T>

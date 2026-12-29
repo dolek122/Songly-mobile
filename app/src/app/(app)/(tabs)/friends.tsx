@@ -189,6 +189,7 @@ export default function FriendsScreen() {
         {results.map((r) => (
           <PersonRow
             key={`sr-${r.userId}`}
+            userId={r.userId}
             name={r.displayName}
             avatarUrl={r.avatarUrl}
             onPress={() => openUser(r.userId)}
@@ -216,14 +217,18 @@ export default function FriendsScreen() {
             {incoming.items.map((r) => (
               <PersonRow
                 key={`in-${r.id}`}
+                userId={r.requesterId}
                 name={r.requesterDisplayName}
                 avatarUrl={r.requesterAvatarUrl}
                 subtitle={relativeTime(r.createdAt)}
                 onPress={() => openUser(r.requesterId)}
-              >
-                <Button label="Akceptuj" disabled={busy} onPress={() => run('Zaakceptowano', 'zaakceptować zaproszenia', () => api.acceptFriendRequest(r.id))} />
-                <Button kind="secondary" label="Odrzuć" disabled={busy} onPress={() => run('Odrzucono', 'odrzucić zaproszenia', () => api.declineFriendRequest(r.id))} />
-              </PersonRow>
+                actions={
+                  <>
+                    <Button label="Akceptuj" disabled={busy} onPress={() => run('Zaakceptowano', 'zaakceptować zaproszenia', () => api.acceptFriendRequest(r.id))} style={{ flex: 1 }} />
+                    <Button kind="secondary" label="Odrzuć" disabled={busy} onPress={() => run('Odrzucono', 'odrzucić zaproszenia', () => api.declineFriendRequest(r.id))} style={{ flex: 1 }} />
+                  </>
+                }
+              />
             ))}
             <SectionFooter list={incoming} />
           </>
@@ -234,6 +239,7 @@ export default function FriendsScreen() {
         {friends.items.map((f) => (
           <PersonRow
             key={`fr-${f.userId}`}
+            userId={f.userId}
             name={f.displayName}
             avatarUrl={f.avatarUrl}
             subtitle={`znajomi od ${formatDate(f.friendsSince)}`}
@@ -261,6 +267,7 @@ export default function FriendsScreen() {
             {outgoing.items.map((r) => (
               <PersonRow
                 key={`out-${r.id}`}
+                userId={r.addresseeId}
                 name={r.addresseeDisplayName}
                 avatarUrl={r.addresseeAvatarUrl}
                 subtitle={`wysłane ${relativeTime(r.createdAt)}`}
@@ -277,7 +284,7 @@ export default function FriendsScreen() {
           <>
             <SectionTitle>Zablokowani</SectionTitle>
             {blocked.items.map((b) => (
-              <PersonRow key={`bl-${b.userId}`} name={b.displayName} subtitle={`zablokowano ${relativeTime(b.blockedAt)}`}>
+              <PersonRow key={`bl-${b.userId}`} userId={b.userId} name={b.displayName} subtitle={`zablokowano ${relativeTime(b.blockedAt)}`}>
                 <Button kind="secondary" label="Odblokuj" disabled={busy} onPress={() => run('Odblokowano', 'odblokować użytkownika', () => api.unblockUser(b.userId))} />
               </PersonRow>
             ))}

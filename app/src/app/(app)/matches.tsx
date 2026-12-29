@@ -6,9 +6,9 @@ import { api } from '../../api/client';
 import { errorMessage } from '../../api/errors';
 import { matchConfidenceLevel, matchScorePercent, type Match, type MatchConfidence } from '../../api/models';
 import { useGenres, usePagedList } from '../../features/common';
-import { Avatar, Button, Card, Centered, EmptyState, Header, ListFooter, Row, T } from '../../ui/components';
+import { Avatar, Button, Card, Centered, EmptyState, Header, ListFooter, Row, T, Tags } from '../../ui/components';
 import { useToast } from '../../ui/overlays';
-import { colors, radius, spacing } from '../../ui/theme';
+import { colors, radius, spacing, tintFor } from '../../ui/theme';
 
 const confidenceLabel: Record<MatchConfidence, string> = {
   LOW: 'mało danych',
@@ -102,14 +102,14 @@ function MatchCard({
   onInvite: () => void;
 }) {
   return (
-    <Card style={{ gap: spacing.sm }}>
+    <Card style={{ gap: spacing.md, backgroundColor: tintFor(match.userId), borderRadius: radius.lg }}>
       <Row style={{ alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/user/[id]', params: { id: match.userId } })}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
         >
-          <Avatar name={match.displayName} url={match.avatarUrl} />
+          <Avatar userId={match.userId} name={match.displayName} url={match.avatarUrl} background={colors.background} />
           <T variant="titleSmall" style={{ flex: 1 }} numberOfLines={1}>
             {match.displayName}
           </T>
@@ -121,18 +121,7 @@ function MatchCard({
           </T>
         </View>
       </Row>
-      {genreNames.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {genreNames.map((name) => (
-            <View
-              key={name}
-              style={{ borderRadius: radius.sm, borderWidth: 1, borderColor: colors.outlineVariant, paddingHorizontal: spacing.sm, paddingVertical: 4 }}
-            >
-              <T variant="bodySmall">{name}</T>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      {genreNames.length > 0 ? <Tags items={genreNames.map((name) => ({ id: name, name }))} background={colors.background} /> : null}
       {invited ? (
         <T variant="bodySmall" color={colors.textSecondary} style={{ alignSelf: 'flex-end' }}>
           Zaproszenie wysłane

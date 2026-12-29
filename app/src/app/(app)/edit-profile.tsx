@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { api } from '../../api/client';
+import { MY_GENRES } from '../../features/common';
 import { errorMessage, hasErrorCode } from '../../api/errors';
 import type { Genre, Profile } from '../../api/models';
 import { pickImage } from '../../features/images';
@@ -58,13 +59,22 @@ export default function EditProfileScreen() {
         <EditProfileForm
           data={query.data}
           onProfileChanged={(profile) => queryClient.setQueryData(['me'], profile)}
+          onGenresChanged={() => void queryClient.invalidateQueries({ queryKey: MY_GENRES })}
         />
       )}
     </View>
   );
 }
 
-function EditProfileForm({ data, onProfileChanged }: { data: EditData; onProfileChanged: (p: Profile) => void }) {
+function EditProfileForm({
+  data,
+  onProfileChanged,
+  onGenresChanged,
+}: {
+  data: EditData;
+  onProfileChanged: (p: Profile) => void;
+  onGenresChanged: () => void;
+}) {
   const { ended } = useSession();
   const [profile, setProfile] = useState(data.profile);
   const [displayName, setDisplayName] = useState(data.profile.displayName);
@@ -114,6 +124,7 @@ function EditProfileForm({ data, onProfileChanged }: { data: EditData; onProfile
     setStatus(null);
     try {
       await api.setFavoriteGenres([...genreIds]);
+      onGenresChanged();
       setStatus('Zapisano gatunki');
     } catch (e) {
       setStatus(errorMessage(e, 'Nie udało się zapisać gatunków'));
@@ -163,7 +174,7 @@ function EditProfileForm({ data, onProfileChanged }: { data: EditData; onProfile
     <KeyboardAware>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
         <Row gap={spacing.lg} style={{ alignItems: 'center' }}>
-          <Avatar name={displayName || profile.displayName} url={profile.avatarUrl} size={88} />
+          <Avatar userId={profile.userId} name={displayName || profile.displayName} url={profile.avatarUrl} size={88} />
           <View style={{ flex: 1, gap: spacing.xs, alignItems: 'flex-start' }}>
             <Button
               kind="secondary"
